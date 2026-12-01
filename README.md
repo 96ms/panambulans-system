@@ -1,3 +1,3 @@
 <p align="center">
-  <img src="readme-assets/banner.svg" alt="Top banner" width="95%" />
+  <img src="readme-assets/banner.svg" alt="Top banner" width="100%" />
 </p>
