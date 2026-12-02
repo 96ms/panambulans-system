@@ -1,0 +1,8 @@
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    ignoreErrors:
+        - '#missingType\.iterableValue#'
+        - '#missingType\.generics#'
