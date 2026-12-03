@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Http;
+
+use App\Shared\Config\AppConfig;
+
+final readonly class HttpsEnforcer
+{
+    public function __construct(private AppConfig $config)
+    {
+    }
+
+    public function isSecureRequest(Request $request): bool
+    {
+        $https = strtolower($request->serverString('HTTPS'));
+        if ($https !== '' && $https !== 'off') {
+            return true;
+        }
+
+        if ($request->serverString('SERVER_PORT') === '443') {
+            return true;
+        }
+
+        if (strtolower($request->serverString('REQUEST_SCHEME')) === 'https') {
+            return true;
+        }
+
+        if (!$this->config->trustProxyHeaders) {
+            return false;
+        }
+
+        if (strtolower($request->serverString('HTTP_X_FORWARDED_PROTO')) === 'https') {
+            return true;
+        }
+
+        $cfVisitor = $request->serverString('HTTP_CF_VISITOR');
+        if ($cfVisitor !== '') {
+            $decoded = json_decode($cfVisitor, true);
+            if (is_array($decoded) && (($decoded['scheme'] ?? '') === 'https')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function enforce(Request $request): ?Response
+    {
+        if (!$this->config->requireHttps || $this->isSecureRequest($request)) {
+            return null;
+        }
+
+        if ($request->method !== 'GET' && $request->method !== 'HEAD') {
+            return Response::html('Polaczenie https jest wymagane cuh xd', 403);
+        }
+
+        $rawUri = $request->serverString('REQUEST_URI');
+        $pathAndQuery = $rawUri !== '' ? $rawUri : '/';
+        if (!str_starts_with($pathAndQuery, '/')) {
+            $pathAndQuery = '/' . ltrim($pathAndQuery, '/');
+        }
+
+        $parsed = parse_url($this->config->appUrl);
+        $host = is_array($parsed) && isset($parsed['host']) ? $parsed['host'] : '';
+        $port = is_array($parsed) && isset($parsed['port']) ? ':' . $parsed['port'] : '';
+
+        return Response::redirect('https://' . $host . $port . $pathAndQuery, 308);
+    }
+}
