@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $e($pageTitle) ?></title>
+</head>
+<body>
+    <header>
+        <h1><?= $e($appName) ?></h1>
+        <?php if ($currentUser !== null): ?>
+            <p>
+                zalogowales sie jako: <strong><?= $e($currentUser->fullName) ?></strong>
+                (<?= $e($currentUser->username) ?>, <?= $e($currentUser->role->label()) ?>)
+            </p>
+            <nav>
+                <ul>
+                    <li><a href="<?= $e($url('/')) ?>">Pulpit</a></li>
+                    <li><a href="<?= $e($url('/account/password')) ?>">Zmiana hasla</a></li>
+                </ul>
+                <form method="post" action="<?= $e($url('/logout')) ?>">
+                    <?= $csrfField() ?>
+                    <button type="submit">Wyloguj</button>
+                </form>
+            </nav>
+        <?php endif; ?>
+    </header>
+    <main>
+        <?php if ($flashSuccess !== null): ?>
+            <div><strong>OK</strong> <?= $e($flashSuccess) ?></div>
+        <?php endif; ?>
+        <?php if ($flashError !== null): ?>
+            <div><strong>Nah:</strong> <?= $e($flashError) ?></div>
+        <?php endif; ?>
+        <?= $content ?>
+    </main>
+</body>
+</html>

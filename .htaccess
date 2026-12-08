@@ -1,0 +1,7 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:\.env|config/|src/|storage/|database/|vendor/|bin/|tests/|composer\.(?:json|lock)|phpstan\.neon|phpunit\.xml) - [F,L,NC]
+    RewriteRule ^$ public/index.php [L]
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
