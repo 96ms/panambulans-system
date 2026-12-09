@@ -16,6 +16,11 @@
             <nav>
                 <ul>
                     <li><a href="<?= $e($url('/')) ?>">Pulpit</a></li>
+                    <?php if ($currentUser->isAdmin()): ?>
+                        <li><a href="<?= $e($url('/admin/users')) ?>">Uzytkownicy</a></li>
+                        <li><a href="<?= $e($url('/admin/ambulances')) ?>">Ambulanse</a></li>
+                        <li><a href="<?= $e($url('/admin/dictionaries')) ?>">Slowniki</a></li>
+                    <?php endif; ?>
                     <li><a href="<?= $e($url('/account/password')) ?>">Zmiana hasla</a></li>
                 </ul>
                 <form method="post" action="<?= $e($url('/logout')) ?>">
