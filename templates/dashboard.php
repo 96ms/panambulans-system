@@ -3,6 +3,7 @@
     <p>Witaj, <strong><?= $e($user->fullName) ?></strong> (<?= $e($user->role->label()) ?>).</p>
     <ul>
         <li><a href="<?= $e($url('/products')) ?>">Przegladaj stan magazynu głównego</a></li>
+        <li><a href="<?= $e($url('/issues')) ?>">Zarejestruj lub przeglądaj wydania do ambulansów</a></li>
         <?php if ($user->isAdmin() || $user->isStorekeeper()): ?>
             <li><a href="<?= $e($url('/receipts')) ?>">Zarejestruj przyjęecie do magazynu</a></li>
             <li><a href="<?= $e($url('/inventory/history')) ?>">Historia operacji</a></li>

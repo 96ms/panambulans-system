@@ -17,6 +17,7 @@
                 <ul>
                     <li><a href="<?= $e($url('/')) ?>">Pulpit</a></li>
                     <li><a href="<?= $e($url('/products')) ?>">Magazyn główny</a></li>
+                    <li><a href="<?= $e($url('/issues')) ?>">Wydania do ambulansów</a></li>
                     <?php if ($currentUser->isAdmin() || $currentUser->isStorekeeper()): ?>
                         <li><a href="<?= $e($url('/receipts')) ?>">Przyjecia magazynowe</a></li>
                         <li><a href="<?= $e($url('/inventory/history')) ?>">Historia magazynu</a></li>

@@ -7,6 +7,7 @@ namespace App\App;
 use App\Features\AdminUsers\AdminRoutes;
 use App\Features\Auth\AuthRoutes;
 use App\Features\Products\InventoryRoutes;
+use App\Features\StockIssues\IssueRoutes;
 use FastRoute\Dispatcher;
 use FastRoute\RouteCollector;
 use function FastRoute\simpleDispatcher;
@@ -17,6 +18,7 @@ final class RouterFactory {
             AuthRoutes::register($r, $ctx);
             AdminRoutes::register($r, $ctx);
             InventoryRoutes::register($r, $ctx);
+            IssueRoutes::register($r, $ctx);
         });
     }
 }
