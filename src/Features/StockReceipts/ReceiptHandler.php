@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Features\StockReceipts;
+
+use App\Shared\Auth\AuthenticatedUser;
+use App\Shared\Config\AppConfig;
+use App\Shared\Config\InventoryOperationType;
+use App\Shared\Value\Quantity;
+use DateTimeImmutable;
+use InvalidArgumentException;
+use PDO;
+use Throwable;
+
+final readonly class ReceiptHandler {
+    public function __construct(
+        private PDO $pdo,
+        private AppConfig $config,
+    ) {
+
+    }
+
+    public function handle(AuthenticatedUser $actor, ReceiptInput $input): array {
+        $errors = [];
+        $quantity = null;
+
+        try {
+            $quantity = Quantity::fromString($input->quantityRaw);
+            if ($quantity->isZero()) {
+                $errors[] = 'Ilość musi być różna od zera.';
+            } elseif (!$input->isCorrection && $quantity->isNegative()) {
+                $errors[] = 'Standardowe przyjęcie wymaga ilosci dodatniej. Dla zmniejszenia stanu zaznacz korekte';
+            }
+        } catch (InvalidArgumentException) {
+            $errors[] = 'Podaj poprawna wartosc liczbową ilości (max 3 miejsca po przecinku)';
+        }
+
+        $receivedAt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $input->receivedAtRaw)
+            ?: DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $input->receivedAtRaw);
+        if ($receivedAt === false) {
+            $errors[] = 'Podaj poprawną datę i godzinę czynnosci';
+        }
+
+        if ($input->isCorrection && mb_strlen($input->note, 'UTF-8') < 3) {
+            $errors[] = 'Korekta stanu wymaga podania przyczyny w polu uwagi';
+        }
+
+        if (mb_strlen($input->note, 'UTF-8') > $this->config->shortTextMaxLength) {
+            $errors[] = sprintf('Uwaga moze mieć maksymalnie %d znakow', $this->config->shortTextMaxLength);
+        }
+
+        if ($errors !== [] || $quantity === null || $receivedAt === false) {
+            return $errors;
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $lockStmt = $this->pdo->prepare('SELECT id, name, current_stock, is_active FROM products WHERE id = :id FOR UPDATE');
+            $lockStmt->execute(['id' => $input->productId]);
+            $product = $lockStmt->fetch();
+
+            if (!is_array($product)) {
+                $this->pdo->rollBack();
+                return ['Wybrany produkt nie istnieje'];
+            }
+
+            if (!$input->isCorrection && ((int) $product['is_active']) !== 1) {
+                $this->pdo->rollBack();
+                return ['Nie można rejestrowac przyjec na nieaktywny produkt'];
+            }
+
+            $currentStock = Quantity::fromDatabaseValue((string) $product['current_stock']);
+            $newStock = $currentStock->add($quantity);
+
+            if ($newStock->isNegative()) {
+                $this->pdo->rollBack();
+                return ['Ta operacja doprowadzilaby do ujemnego stanu magazynu'];
+            }
+
+            $updateStmt = $this->pdo->prepare('UPDATE products SET current_stock = :stock WHERE id = :id');
+            $updateStmt->execute([
+                'stock' => $newStock->toDatabaseString(),
+                'id' => $input->productId,
+            ]);
+
+            $formattedDate = $receivedAt->format('Y-m-d H:i:s');
+            $insertReceipt = $this->pdo->prepare(
+                'INSERT INTO stock_receipts (product_id, user_id, quantity, is_correction, note, received_at)
+                 VALUES (:product_id, :user_id, :quantity, :is_correction, :note, :received_at)'
+            );
+            $insertReceipt->execute([
+                'product_id' => $input->productId,
+                'user_id' => $actor->id,
+                'quantity' => $quantity->toDatabaseString(),
+                'is_correction' => $input->isCorrection ? 1 : 0,
+                'note' => $input->note !== '' ? $input->note : null,
+                'received_at' => $formattedDate,
+            ]);
+
+            $receiptId = (int) $this->pdo->lastInsertId();
+            $opType = $input->isCorrection ? InventoryOperationType::ReceiptCorrection : InventoryOperationType::Receipt;
+            $desc = $input->isCorrection
+                ? 'Korekta przyjecia magazynowego: ' . $input->note
+                : 'Przyjecie do magazynu głownego';
+
+            $ledgerStmt = $this->pdo->prepare(
+                'INSERT INTO inventory_ledger (product_id, user_id, operation_type, reference_id, quantity_delta, stock_after, description, occurred_at)
+                 VALUES (:product_id, :user_id, :op_type, :ref_id, :delta, :stock_after, :description, :occurred_at)'
+            );
+            $ledgerStmt->execute([
+                'product_id' => $input->productId,
+                'user_id' => $actor->id,
+                'op_type' => $opType->value,
+                'ref_id' => $receiptId,
+                'delta' => $quantity->toDatabaseString(),
+                'stock_after' => $newStock->toDatabaseString(),
+                'description' => mb_substr($desc, 0, 255, 'UTF-8'),
+                'occurred_at' => $formattedDate,
+            ]);
+
+            $this->pdo->commit();
+            return [];
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+}

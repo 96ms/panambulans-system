@@ -16,6 +16,11 @@
             <nav>
                 <ul>
                     <li><a href="<?= $e($url('/')) ?>">Pulpit</a></li>
+                    <li><a href="<?= $e($url('/products')) ?>">Magazyn główny</a></li>
+                    <?php if ($currentUser->isAdmin() || $currentUser->isStorekeeper()): ?>
+                        <li><a href="<?= $e($url('/receipts')) ?>">Przyjecia magazynowe</a></li>
+                        <li><a href="<?= $e($url('/inventory/history')) ?>">Historia magazynu</a></li>
+                    <?php endif; ?>
                     <?php if ($currentUser->isAdmin()): ?>
                         <li><a href="<?= $e($url('/admin/users')) ?>">Uzytkownicy</a></li>
                         <li><a href="<?= $e($url('/admin/ambulances')) ?>">Ambulanse</a></li>
