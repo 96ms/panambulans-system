@@ -63,7 +63,7 @@ final readonly class Application {
             }
 
             if ($routeInfo[0] === Dispatcher::METHOD_NOT_ALLOWED) {
-                return $this->ctx->errorRenderer->render(403, 'Niedozwolona metoda żądania.', $currentUser);
+                return $this->ctx->errorRenderer->render(405, 'Niedozwolona metoda żądania.', $currentUser);
             }
 
             $definition = $routeInfo[1];

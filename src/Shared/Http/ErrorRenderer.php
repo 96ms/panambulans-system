@@ -15,10 +15,11 @@ final readonly class ErrorRenderer
     public function render(int $statusCode, string $message, ?AuthenticatedUser $currentUser = null): Response
     {
         $title = match ($statusCode) {
-            403 => '403: Brak dostepu cuh',
-            404 => '404: Nie ma takiej strony typie',
-            429 => '429: Zbyt wiele requestow',
-            default => '500: Blad serwera',
+            403 => '403: Brak dostępu',
+            404 => '404: Strona nie została znaleziona',
+            405 => '405: Niedozwolona metoda żądania',
+            429 => '429: Zbyt wiele żądań',
+            default => '500: Błąd serwera',
         };
 
         $html = $this->renderer->render(

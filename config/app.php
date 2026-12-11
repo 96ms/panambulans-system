@@ -13,7 +13,7 @@ return [
         'require_https' => filter_var($_ENV['REQUIRE_HTTPS'] ?? 'false', FILTER_VALIDATE_BOOL),
         'trust_proxy_headers' => filter_var($_ENV['TRUST_PROXY_HEADERS'] ?? 'false', FILTER_VALIDATE_BOOL),
         'pagination_per_page' => (int) ($_ENV['PAGINATION_PER_PAGE'] ?? 25),
-        'cleaning_max_duration_minutes' => (int) ($_ENV['CLEANING_MAX_DURATION_MINUTES'] ?? 2137),
+        'cleaning_max_duration_minutes' => (int) ($_ENV['CLEANING_MAX_DURATION_MINUTES'] ?? 720),
     ],
     'paths' => [
         'templates' => 'templates',
@@ -31,7 +31,7 @@ return [
         'charset' => $_ENV['DB_CHARSET'] ?? 'utf8mb4',
     ],
     'session' => [
-        'name' => $_ENV['SESSION_NAME'] ?? 'TEST_SESSID',
+        'name' => $_ENV['SESSION_NAME'] ?? 'PANAMBULANS_SESSID',
         'idle_timeout_seconds' => (int) ($_ENV['SESSION_IDLE_TIMEOUT_SECONDS'] ?? 1800),
     ],
     'security' => [
@@ -73,10 +73,10 @@ return [
     'export' => [
         'csv_delimiter' => ';',
         'csv_enclosure' => '"',
-        'pdf_font' => 'Comic Sans', # xd
+        'pdf_font' => 'DejaVu Sans',
         'pdf_paper' => 'A4',
         'pdf_orientation' => 'landscape',
-        'issue_disclaimer' => '121331313313331313313', # to impl
-        'cleaning_disclaimer' => '122121213131313', # to impl
+        'issue_disclaimer' => 'Raport przedstawia ilości przekazane z magazynu głównego do ambulansów i nie jest równoznaczny z faktycznym zużyciem',
+        'cleaning_disclaimer' => 'Zestawienie sporządzono na podstawie zatwierdzonych kart sprzątania ambulansów',
     ],
 ];
