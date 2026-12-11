@@ -1,0 +1,50 @@
+<section>
+    <h2>Historia zmian karty sprzątania #<?= (int) $log['id'] ?></h2>
+    <p>
+        Pracownik: <strong><?= $e((string) $log['user_name']) ?></strong>,
+        pojazd: <?= $e((string) $log['ambulance_code']) ?>,
+        data: <?= $e((string) $log['work_date']) ?>,
+        czas: <?= $e(\App\Features\CleaningLogs\DurationCalculator::formatMinutes((int) $log['duration_minutes'])) ?>.
+    </p>
+    <table>
+        <thead>
+        <tr>
+            <th>Czas zmiany</th>
+            <th>Autor zmiany</th>
+            <th>Poprzednia wersja</th>
+            <th>Nowa wersja</th>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($audits as $a): ?>
+            <?php
+                $prev = json_decode((string) $a['previous_payload_json'], true);
+                $next = json_decode((string) $a['new_payload_json'], true);
+            ?>
+            <tr>
+                <td><?= $e((string) $a['changed_at']) ?></td>
+                <td><?= $e((string) $a['changed_by_name']) ?></td>
+                <td>
+                    <?php if (is_array($prev)): ?>
+                        Data: <?= $e((string) ($prev['work_date'] ?? '')) ?>,
+                        <?= $e((string) ($prev['started_at'] ?? '')) ?> - <?= $e((string) ($prev['ended_at'] ?? '')) ?>
+                        (<?= (int) ($prev['duration_minutes'] ?? 0) ?> min)<br>
+                        Uwagi: <?= $e((string) ($prev['notes'] ?? '')) ?><br>
+                        Czynności: <?= $e(implode('; ', is_array($prev['tasks'] ?? null) ? $prev['tasks'] : [])) ?>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if (is_array($next)): ?>
+                        Data: <?= $e((string) ($next['work_date'] ?? '')) ?>,
+                        <?= $e((string) ($next['started_at'] ?? '')) ?> - <?= $e((string) ($next['ended_at'] ?? '')) ?>
+                        (<?= (int) ($next['duration_minutes'] ?? 0) ?> min)<br>
+                        Uwagi: <?= $e((string) ($next['notes'] ?? '')) ?><br>
+                        Czynności: <?= $e(implode('; ', is_array($next['tasks'] ?? null) ? $next['tasks'] : [])) ?>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p><a href="<?= $e($url('/cleaning')) ?>">Powrót do kart sprzatania</a></p>
+</section>

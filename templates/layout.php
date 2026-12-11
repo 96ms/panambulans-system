@@ -22,6 +22,9 @@
                         <li><a href="<?= $e($url('/receipts')) ?>">Przyjecia magazynowe</a></li>
                         <li><a href="<?= $e($url('/inventory/history')) ?>">Historia magazynu</a></li>
                     <?php endif; ?>
+                    <?php if ($currentUser->isAdmin() || $currentUser->isCleaner()): ?>
+                        <li><a href="<?= $e($url('/cleaning')) ?>">Karty sprzątania</a></li>
+                    <?php endif; ?>
                     <?php if ($currentUser->isAdmin()): ?>
                         <li><a href="<?= $e($url('/admin/users')) ?>">Uzytkownicy</a></li>
                         <li><a href="<?= $e($url('/admin/ambulances')) ?>">Ambulanse</a></li>
