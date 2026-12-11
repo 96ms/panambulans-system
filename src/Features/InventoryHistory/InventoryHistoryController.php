@@ -52,7 +52,13 @@ final readonly class InventoryHistoryController {
         );
     }
 
-    private function validDate(string $val): string {
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $val) === 1 ? $val : '';
+    private function validDate(string $val): string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $val) !== 1) {
+            return '';
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('Y-m-d', $val);
+        return ($parsed !== false && $parsed->format('Y-m-d') === $val) ? $val : '';
     }
 }

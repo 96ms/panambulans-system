@@ -11,16 +11,17 @@ use InvalidArgumentException;
 use PDO;
 use Throwable;
 
-final readonly class CleaningLogHandler {
+final readonly class CleaningLogHandler
+{
     public function __construct(
         private PDO $pdo,
         private AppConfig $config,
         private DurationCalculator $durationCalculator,
     ) {
-
     }
 
-    public function create(AuthenticatedUser $actor, CleaningLogInput $input): array {
+    public function create(AuthenticatedUser $actor, CleaningLogInput $input): array
+    {
         $validated = $this->validateAndResolve($input, null);
         if ($validated['errors'] !== []) {
             return $validated['errors'];
@@ -56,7 +57,8 @@ final readonly class CleaningLogHandler {
         }
     }
 
-    public function update(AuthenticatedUser $actor, int $logId, CleaningLogInput $input): array {
+    public function update(AuthenticatedUser $actor, int $logId, CleaningLogInput $input): array
+    {
         $existingStmt = $this->pdo->prepare('SELECT * FROM cleaning_logs WHERE id = :id LIMIT 1');
         $existingStmt->execute(['id' => $logId]);
         $existing = $existingStmt->fetch();
@@ -66,12 +68,7 @@ final readonly class CleaningLogHandler {
         }
 
         if (!$actor->isAdmin() && ((int) $existing['user_id']) !== $actor->id) {
-            return ['Brak permisji do edycji tej karty sprzątania'];
-        }
-
-        $validated = $this->validateAndResolve($input, (int) $existing['ambulance_id']);
-        if ($validated['errors'] !== []) {
-            return $validated['errors'];
+            return ['Brak uprawnień do edycji tej karty sprzątania'];
         }
 
         $oldItemsStmt = $this->pdo->prepare(
@@ -79,6 +76,16 @@ final readonly class CleaningLogHandler {
         );
         $oldItemsStmt->execute(['id' => $logId]);
         $oldItems = $oldItemsStmt->fetchAll();
+
+        $existingTaskIds = array_map(
+            static fn (array $row): int => (int) $row['task_id'],
+            $oldItems
+        );
+
+        $validated = $this->validateAndResolve($input, (int) $existing['ambulance_id'], $existingTaskIds);
+        if ($validated['errors'] !== []) {
+            return $validated['errors'];
+        }
 
         $oldSnapshot = [
             'ambulance_id' => (int) $existing['ambulance_id'],
@@ -152,7 +159,8 @@ final readonly class CleaningLogHandler {
         }
     }
 
-    private function validateAndResolve(CleaningLogInput $input, ?int $existingAmbulanceId): array {
+    private function validateAndResolve(CleaningLogInput $input, ?int $existingAmbulanceId, array $existingTaskIds = []): array
+    {
         $errors = [];
 
         $ambStmt = $this->pdo->prepare('SELECT id, is_active FROM ambulances WHERE id = :id LIMIT 1');
@@ -188,7 +196,8 @@ final readonly class CleaningLogHandler {
         } else {
             $placeholders = implode(',', array_fill(0, count($input->selectedTaskIds), '?'));
             $stmt = $this->pdo->prepare(
-                "SELECT t.id, t.section_id, t.name AS task_name, s.name AS section_name
+                "SELECT t.id, t.section_id, t.name AS task_name, t.is_active AS task_active,
+                        s.name AS section_name, s.is_active AS section_active
                  FROM cleaning_tasks t
                  INNER JOIN cleaning_sections s ON s.id = t.section_id
                  WHERE t.id IN ({$placeholders})"
@@ -198,6 +207,15 @@ final readonly class CleaningLogHandler {
 
             if (count($resolvedTasks) !== count($input->selectedTaskIds)) {
                 $errors[] = 'Wybrano nieprawidłową czynność sprzątania';
+            } else {
+                foreach ($resolvedTasks as $task) {
+                    $taskId = (int) $task['id'];
+                    $isAlreadySelected = in_array($taskId, $existingTaskIds, true);
+                    if (!$isAlreadySelected && (((int) $task['task_active']) !== 1 || ((int) $task['section_active']) !== 1)) {
+                        $errors[] = 'Wybrano nieaktywną czynność sprzątania';
+                        break;
+                    }
+                }
             }
         }
 
@@ -213,7 +231,8 @@ final readonly class CleaningLogHandler {
         ];
     }
 
-    private function insertItems(int $logId, array $resolvedTasks): void {
+    private function insertItems(int $logId, array $resolvedTasks): void
+    {
         $stmt = $this->pdo->prepare(
             'INSERT INTO cleaning_log_items (cleaning_log_id, task_id, section_name_snapshot, task_name_snapshot)
              VALUES (:log_id, :task_id, :sec_name, :task_name)'

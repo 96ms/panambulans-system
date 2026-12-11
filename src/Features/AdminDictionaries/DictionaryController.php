@@ -99,23 +99,27 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function createSection(Request $request, AuthenticatedUser $user): Response {
+    public function createSection(Request $request, AuthenticatedUser $user): Response
+    {
         $name = $request->bodyString('name');
         $description = $request->bodyString('description');
         $isRequired = $request->bodyBool('is_required');
         $sortOrder = max(1, $request->bodyInt('sort_order', 100));
 
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 120) {
-            $this->session->flashError('Nazwa sekcji musi miec od 2 do 120 znakow');
+            $this->session->flashError('Nazwa sekcji musi mieć od 2 do 120 znaków');
+        } elseif ($this->repository->cleaningSectionExists($name)) {
+            $this->session->flashError('Sekcja o takiej nazwie już istnieje');
         } else {
             $this->repository->createCleaningSection($name, $description, $isRequired, $sortOrder);
-            $this->session->flashSuccess('Dodano sekcje l. kontrolnej');
+            $this->session->flashSuccess('Dodano sekcję listy kontrolnej');
         }
 
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function updateSection(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function updateSection(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $name = $request->bodyString('name');
         $description = $request->bodyString('description');
         $isRequired = $request->bodyBool('is_required');
@@ -124,9 +128,11 @@ final readonly class DictionaryController {
 
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 120) {
             $this->session->flashError('Nazwa sekcji musi mieć od 2 do 120 znaków');
+        } elseif ($this->repository->cleaningSectionExists($name, $id)) {
+            $this->session->flashError('Sekcja o takiej nazwie już istnieje');
         } else {
             $this->repository->updateCleaningSection($id, $name, $description, $isRequired, $sortOrder, $isActive);
-            $this->session->flashSuccess('Zaktualizowano sekcje listy kontrolnej');
+            $this->session->flashSuccess('Zaktualizowano sekcję listy kontrolnej');
         }
 
         return Response::redirect($this->url->to('/admin/dictionaries'));

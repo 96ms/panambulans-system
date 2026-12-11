@@ -248,25 +248,30 @@ final readonly class ReportController {
         );
     }
 
-    private function dateRange(Request $request): array {
+    private function dateRange(Request $request): array
+    {
         $now = new DateTimeImmutable('now');
         $defaultFrom = $now->modify('first day of this month')->format('Y-m-d');
         $defaultTo = $now->format('Y-m-d');
 
-        $from = $request->queryString('date_from');
-        $to = $request->queryString('date_to');
+        $from = $this->parseDateOrDefault($request->queryString('date_from'), $defaultFrom);
+        $to = $this->parseDateOrDefault($request->queryString('date_to'), $defaultTo);
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) !== 1) {
-            $from = $defaultFrom;
-        }
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) !== 1) {
-            $to = $defaultTo;
-        }
         if ($from > $to) {
             $from = $to;
         }
 
         return [$from, $to];
+    }
+
+    private function parseDateOrDefault(string $raw, string $default): string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) !== 1) {
+            return $default;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $raw);
+        return ($parsed !== false && $parsed->format('Y-m-d') === $raw) ? $raw : $default;
     }
 
     private function buildComparisonMatrix(array $rawRows): array {

@@ -1,5 +1,5 @@
 <?php
-// rewrited from arpeggio panel 
+
 declare(strict_types=1);
 
 namespace App\Shared\Value;
@@ -9,6 +9,7 @@ use InvalidArgumentException;
 final readonly class Quantity
 {
     private const int SCALE = 1000;
+    private const int MAX_WHOLE_DIGITS = 9;
 
     private function __construct(private int $milliUnits)
     {
@@ -18,7 +19,11 @@ final readonly class Quantity
     {
         $normalized = str_replace(',', '.', trim($raw));
         if (preg_match('/^(-?)(\d+)(?:\.(\d{1,3}))?$/', $normalized, $matches) !== 1) {
-            throw new InvalidArgumentException('Nieprawidlolowy format ilosci');
+            throw new InvalidArgumentException('Nieprawidłowy format ilości');
+        }
+
+        if (strlen(ltrim($matches[2], '0')) > self::MAX_WHOLE_DIGITS) {
+            throw new InvalidArgumentException('Wartość ilości przekracza maksymalny dopuszczalny zakres');
         }
 
         $sign = $matches[1] === '-' ? -1 : 1;

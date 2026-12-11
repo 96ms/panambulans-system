@@ -13,15 +13,16 @@ use InvalidArgumentException;
 use PDO;
 use Throwable;
 
-final readonly class ReceiptHandler {
+final readonly class ReceiptHandler
+{
     public function __construct(
         private PDO $pdo,
         private AppConfig $config,
     ) {
-
     }
 
-    public function handle(AuthenticatedUser $actor, ReceiptInput $input): array {
+    public function handle(AuthenticatedUser $actor, ReceiptInput $input): array
+    {
         $errors = [];
         $quantity = null;
 
@@ -30,16 +31,15 @@ final readonly class ReceiptHandler {
             if ($quantity->isZero()) {
                 $errors[] = 'Ilość musi być różna od zera.';
             } elseif (!$input->isCorrection && $quantity->isNegative()) {
-                $errors[] = 'Standardowe przyjęcie wymaga ilosci dodatniej. Dla zmniejszenia stanu zaznacz korekte';
+                $errors[] = 'Standardowe przyjęcie wymaga ilości dodatniej. Dla zmniejszenia stanu zaznacz korektę';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawna wartosc liczbową ilości (max 3 miejsca po przecinku)';
+            $errors[] = 'Podaj poprawną wartość liczbową ilości (max 3 miejsca po przecinku)';
         }
 
-        $receivedAt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $input->receivedAtRaw)
-            ?: DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $input->receivedAtRaw);
-        if ($receivedAt === false) {
-            $errors[] = 'Podaj poprawną datę i godzinę czynnosci';
+        $receivedAt = $this->parseDateTime($input->receivedAtRaw);
+        if ($receivedAt === null) {
+            $errors[] = 'Podaj poprawną datę i godzinę czynności';
         }
 
         if ($input->isCorrection && mb_strlen($input->note, 'UTF-8') < 3) {
@@ -47,10 +47,10 @@ final readonly class ReceiptHandler {
         }
 
         if (mb_strlen($input->note, 'UTF-8') > $this->config->shortTextMaxLength) {
-            $errors[] = sprintf('Uwaga moze mieć maksymalnie %d znakow', $this->config->shortTextMaxLength);
+            $errors[] = sprintf('Uwaga może mieć maksymalnie %d znaków', $this->config->shortTextMaxLength);
         }
 
-        if ($errors !== [] || $quantity === null || $receivedAt === false) {
+        if ($errors !== [] || $quantity === null || $receivedAt === null) {
             return $errors;
         }
 
@@ -67,7 +67,7 @@ final readonly class ReceiptHandler {
 
             if (!$input->isCorrection && ((int) $product['is_active']) !== 1) {
                 $this->pdo->rollBack();
-                return ['Nie można rejestrowac przyjec na nieaktywny produkt'];
+                return ['Nie można rejestrować przyjęć na nieaktywny produkt'];
             }
 
             $currentStock = Quantity::fromDatabaseValue((string) $product['current_stock']);
@@ -75,7 +75,7 @@ final readonly class ReceiptHandler {
 
             if ($newStock->isNegative()) {
                 $this->pdo->rollBack();
-                return ['Ta operacja doprowadzilaby do ujemnego stanu magazynu'];
+                return ['Ta operacja doprowadziłaby do ujemnego stanu magazynu'];
             }
 
             $updateStmt = $this->pdo->prepare('UPDATE products SET current_stock = :stock WHERE id = :id');
@@ -101,8 +101,8 @@ final readonly class ReceiptHandler {
             $receiptId = (int) $this->pdo->lastInsertId();
             $opType = $input->isCorrection ? InventoryOperationType::ReceiptCorrection : InventoryOperationType::Receipt;
             $desc = $input->isCorrection
-                ? 'Korekta przyjecia magazynowego: ' . $input->note
-                : 'Przyjecie do magazynu głownego';
+                ? 'Korekta przyjęcia magazynowego: ' . $input->note
+                : 'Przyjęcie do magazynu głównego';
 
             $ledgerStmt = $this->pdo->prepare(
                 'INSERT INTO inventory_ledger (product_id, user_id, operation_type, reference_id, quantity_delta, stock_after, description, occurred_at)
@@ -127,5 +127,18 @@ final readonly class ReceiptHandler {
             }
             throw $exception;
         }
+    }
+
+    private function parseDateTime(string $raw): ?DateTimeImmutable
+    {
+        $normalized = trim($raw);
+        foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s'] as $format) {
+            $parsed = DateTimeImmutable::createFromFormat($format, $normalized);
+            if ($parsed !== false && $parsed->format($format) === $normalized) {
+                return $parsed;
+            }
+        }
+
+        return null;
     }
 }

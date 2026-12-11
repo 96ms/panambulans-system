@@ -12,31 +12,32 @@ use InvalidArgumentException;
 use PDO;
 use Throwable;
 
-final readonly class CreateIssueHandler {
-    public function __construct(private PDO $pdo) {
-
+final readonly class CreateIssueHandler
+{
+    public function __construct(private PDO $pdo)
+    {
     }
 
-    public function handle(AuthenticatedUser $actor, IssueInput $input): array {
+    public function handle(AuthenticatedUser $actor, IssueInput $input): array
+    {
         $errors = [];
         $quantity = null;
 
         try {
             $quantity = Quantity::fromString($input->quantityRaw);
             if (!$quantity->isPositive()) {
-                $errors[] = 'Wydawana ilosc musi być większa od zera';
+                $errors[] = 'Wydawana ilość musi być większa od zera';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną ilosc liczbową (max 3 miejsca po przecinku)';
+            $errors[] = 'Podaj poprawną ilość liczbową (max 3 miejsca po przecinku)';
         }
 
-        $issuedAt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $input->issuedAtRaw)
-            ?: DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $input->issuedAtRaw);
-        if ($issuedAt === false) {
-            $errors[] = 'Podaj poprawną date i godzinę wydania';
+        $issuedAt = $this->parseDateTime($input->issuedAtRaw);
+        if ($issuedAt === null) {
+            $errors[] = 'Podaj poprawną datę i godzinę wydania';
         }
 
-        if ($errors !== [] || $quantity === null || $issuedAt === false) {
+        if ($errors !== [] || $quantity === null || $issuedAt === null) {
             return $errors;
         }
 
@@ -62,7 +63,7 @@ final readonly class CreateIssueHandler {
             if (!$currentStock->isGreaterThanOrEqual($quantity)) {
                 $this->pdo->rollBack();
                 return [sprintf(
-                    'Niewystarczający stan w magazynie głównym (dostepne: %s)',
+                    'Niewystarczający stan w magazynie głównym (dostępne: %s)',
                     $currentStock->toDisplayString()
                 )];
             }
@@ -79,7 +80,7 @@ final readonly class CreateIssueHandler {
 
             if ($updateProduct->rowCount() !== 1) {
                 $this->pdo->rollBack();
-                return ['Wystapil konflikt stanu magazynowego. Sprobuj ponownie'];
+                return ['Wystąpił konflikt stanu magazynowego. Spróbuj ponownie'];
             }
 
             $formattedDate = $issuedAt->format('Y-m-d H:i:s');
@@ -121,5 +122,18 @@ final readonly class CreateIssueHandler {
             }
             throw $exception;
         }
+    }
+
+    private function parseDateTime(string $raw): ?DateTimeImmutable
+    {
+        $normalized = trim($raw);
+        foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s'] as $format) {
+            $parsed = DateTimeImmutable::createFromFormat($format, $normalized);
+            if ($parsed !== false && $parsed->format($format) === $normalized) {
+                return $parsed;
+            }
+        }
+
+        return null;
     }
 }

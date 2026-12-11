@@ -164,4 +164,17 @@ final readonly class DictionaryRepository {
         $stmt->execute($params);
         return $stmt->fetch() !== false;
     }
+
+    public function cleaningSectionExists(string $name, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT id FROM cleaning_sections WHERE name = :name';
+        $params = ['name' => $name];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :id';
+            $params['id'] = $excludeId;
+        }
+        $stmt = $this->pdo->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
+        return $stmt->fetch() !== false;
+    }
 }
