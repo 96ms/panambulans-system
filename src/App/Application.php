@@ -9,19 +9,21 @@ use App\Shared\Http\Response;
 use FastRoute\Dispatcher;
 use Throwable;
 
-final readonly class Application {
-    public function __construct(private AppContext $ctx) {
-    }
+final readonly class Application
+{
+    public function __construct(private AppContext $ctx) {}
 
-    public function handle(Request $request): Response {
+    public function handle(Request $request): Response
+    {
         $response = $this->dispatch($request);
         return $this->ctx->securityHeaders->apply($request, $response);
     }
 
-    private function dispatch(Request $request): Response {
+    private function dispatch(Request $request): Response
+    {
         try {
             $httpsRedirect = $this->ctx->httpsEnforcer->enforce($request);
-            if ($httpsRedirect !== null) {
+            if ($httpsRedirect instanceof \App\Shared\Http\Response) {
                 return $httpsRedirect;
             }
 
@@ -72,7 +74,7 @@ final readonly class Application {
             }
 
             if ($definition->requiresAuth) {
-                if ($currentUser === null) {
+                if (!$currentUser instanceof \App\Shared\Auth\AuthenticatedUser) {
                     return Response::redirect($this->ctx->url->to('/login'));
                 }
 
@@ -106,7 +108,7 @@ final readonly class Application {
     private function logException(Throwable $exception): void
     {
         if (!is_dir($this->ctx->config->logsPath)) {
-            @mkdir($this->ctx->config->logsPath, 0750, true);
+            @mkdir($this->ctx->config->logsPath, 0o750, true);
         }
         $line = sprintf(
             "[%s] %s: %s in %s:%d\n",

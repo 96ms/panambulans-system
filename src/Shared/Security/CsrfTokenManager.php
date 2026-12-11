@@ -6,13 +6,14 @@ namespace App\Shared\Security;
 
 use App\Shared\Auth\SessionManager;
 
-final readonly class CsrfTokenManager {
+final readonly class CsrfTokenManager
+{
     private const string SESSION_KEY = '_csrf_token';
 
-    public function __construct(private SessionManager $session) {
-    }
+    public function __construct(private SessionManager $session) {}
 
-    public function token(): string {
+    public function token(): string
+    {
         $existing = $this->session->getString(self::SESSION_KEY);
         if ($existing !== '') {
             return $existing;
@@ -23,7 +24,8 @@ final readonly class CsrfTokenManager {
         return $generated;
     }
 
-    public function verify(string $submittedToken): bool {
+    public function verify(string $submittedToken): bool
+    {
         $stored = $this->session->getString(self::SESSION_KEY);
         if ($stored === '' || $submittedToken === '') {
             return false;
@@ -32,7 +34,8 @@ final readonly class CsrfTokenManager {
         return hash_equals($stored, $submittedToken);
     }
 
-    public function rotate(): string {
+    public function rotate(): string
+    {
         $generated = bin2hex(random_bytes(32));
         $this->session->set(self::SESSION_KEY, $generated);
         return $generated;

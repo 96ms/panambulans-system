@@ -8,9 +8,7 @@ use App\Shared\Auth\AuthenticatedUser;
 
 final readonly class ErrorRenderer
 {
-    public function __construct(private TemplateRenderer $renderer)
-    {
-    }
+    public function __construct(private TemplateRenderer $renderer) {}
 
     public function render(int $statusCode, string $message, ?AuthenticatedUser $currentUser = null): Response
     {

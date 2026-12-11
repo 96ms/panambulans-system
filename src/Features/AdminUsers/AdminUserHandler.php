@@ -9,15 +9,14 @@ use App\Shared\Config\UserRole;
 use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
 
-final readonly class AdminUserHandler {
+final readonly class AdminUserHandler
+{
     public function __construct(
         private AppConfig $config,
         private AdminUserRepository $repository,
         private PasswordHasher $hasher,
         private PasswordPolicyValidator $policyValidator,
-    ) {
-
-    }
+    ) {}
 
     public function createUser(
         string $username,
@@ -88,7 +87,8 @@ final readonly class AdminUserHandler {
         return [];
     }
 
-    public function resetPassword(int $targetUserId, string $temporaryPassword): array {
+    public function resetPassword(int $targetUserId, string $temporaryPassword): array
+    {
         $existing = $this->repository->findById($targetUserId);
         if ($existing === null) {
             return ['nie znaleziono konta uzytkownika'];
@@ -106,7 +106,8 @@ final readonly class AdminUserHandler {
         return [];
     }
 
-    private function validateBaseFields(string $username, string $email, string $fullName, string $roleRaw): array {
+    private function validateBaseFields(string $username, string $email, string $fullName, string $roleRaw): array
+    {
         $errors = [];
         $pattern = sprintf('/^[a-zA-Z0-9._-]{%d,%d}$/', $this->config->usernameMinLength, $this->config->usernameMaxLength);
 

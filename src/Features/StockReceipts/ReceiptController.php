@@ -14,7 +14,8 @@ use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 use DateTimeImmutable;
 
-final readonly class ReceiptController {
+final readonly class ReceiptController
+{
     public function __construct(
         private ReceiptRepository $receipts,
         private ProductRepository $products,
@@ -23,11 +24,10 @@ final readonly class ReceiptController {
         private TemplateRenderer $renderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
-        
-    }
+    ) {}
 
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $page = max(1, $request->queryInt('page', 1));
         $perPage = $this->config->paginationPerPage;
         $list = $this->receipts->listRecent($page, $perPage);
@@ -51,7 +51,8 @@ final readonly class ReceiptController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $input = new ReceiptInput(
             productId: $request->bodyInt('product_id'),
             quantityRaw: $request->bodyString('quantity'),

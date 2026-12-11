@@ -9,9 +9,7 @@ use PDO;
 
 final readonly class ConnectionFactory
 {
-    public function __construct(private AppConfig $config)
-    {
-    }
+    public function __construct(private AppConfig $config) {}
 
     public function create(): PDO
     {

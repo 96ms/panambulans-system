@@ -16,7 +16,8 @@ use App\Shared\Http\TemplateRenderer;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
 
-final readonly class ReportController {
+final readonly class ReportController
+{
     public function __construct(
         private AppConfig $config,
         private ReportRepository $reports,
@@ -26,11 +27,10 @@ final readonly class ReportController {
         private CsvExporter $csv,
         private PdfExporter $pdf,
         private TemplateRenderer $renderer,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         return Response::html(
             $this->renderer->render(
                 'reports/index',
@@ -41,7 +41,8 @@ final readonly class ReportController {
         );
     }
 
-    public function monthly(Request $request, AuthenticatedUser $user): Response {
+    public function monthly(Request $request, AuthenticatedUser $user): Response
+    {
         $now = new DateTimeImmutable('now');
         $year = max($this->config->reportMinYear, min($this->config->reportMaxYear, $request->queryInt('year', (int) $now->format('Y'))));
         $month = max(1, min(12, $request->queryInt('month', (int) $now->format('m'))));
@@ -51,7 +52,7 @@ final readonly class ReportController {
         if ($format === 'csv' || $format === 'pdf') {
             $headers = ['Produkt', 'Kategoria', 'Wydano do ambulansu', 'Jednostka'];
             $exportRows = array_map(
-                static fn (array $r): array => [
+                static fn(array $r): array => [
                     (string) $r['product_name'],
                     (string) $r['category_name'],
                     Quantity::fromDatabaseValue((string) $r['total_issued'])->toDisplayString(),
@@ -89,7 +90,8 @@ final readonly class ReportController {
         );
     }
 
-    public function ambulances(Request $request, AuthenticatedUser $user): Response {
+    public function ambulances(Request $request, AuthenticatedUser $user): Response
+    {
         [$dateFrom, $dateTo] = $this->dateRange($request);
         $selectedIds = $request->queryIntList('ambulance_ids');
         $rawRows = $this->reports->ambulanceComparison($dateFrom, $dateTo, $selectedIds);
@@ -139,7 +141,8 @@ final readonly class ReportController {
         );
     }
 
-    public function issues(Request $request, AuthenticatedUser $user): Response {
+    public function issues(Request $request, AuthenticatedUser $user): Response
+    {
         [$dateFrom, $dateTo] = $this->dateRange($request);
         $productId = $request->queryInt('product_id', 0);
         $ambulanceId = $request->queryInt('ambulance_id', 0);
@@ -150,7 +153,7 @@ final readonly class ReportController {
         if ($format === 'csv' || $format === 'pdf') {
             $headers = ['ID', 'Data i godzina', 'Ambulans', 'Produkt', 'Wydano do ambulansu', 'Jednostka', 'Pracownik'];
             $exportRows = array_map(
-                static fn (array $r): array => [
+                static fn(array $r): array => [
                     '#' . (int) $r['id'],
                     (string) $r['issued_at'],
                     (string) $r['ambulance_code'],
@@ -195,7 +198,8 @@ final readonly class ReportController {
         );
     }
 
-    public function cleaning(Request $request, AuthenticatedUser $user): Response {
+    public function cleaning(Request $request, AuthenticatedUser $user): Response
+    {
         [$dateFrom, $dateTo] = $this->dateRange($request);
         $ambulanceId = $request->queryInt('ambulance_id', 0);
         $userId = $request->queryInt('user_id', 0);
@@ -206,7 +210,7 @@ final readonly class ReportController {
         if ($format === 'csv' || $format === 'pdf') {
             $headers = ['Pracownik', 'Ambulans', 'Liczba sprzątań', 'Łączny czas', 'Łącznie (minuty)'];
             $exportRows = array_map(
-                static fn (array $r): array => [
+                static fn(array $r): array => [
                     (string) $r['user_name'],
                     (string) $r['ambulance_code'],
                     (string) $r['cleaning_count'],
@@ -274,7 +278,8 @@ final readonly class ReportController {
         return ($parsed !== false && $parsed->format('Y-m-d') === $raw) ? $raw : $default;
     }
 
-    private function buildComparisonMatrix(array $rawRows): array {
+    private function buildComparisonMatrix(array $rawRows): array
+    {
         $ambulanceCodes = [];
         $products = [];
 
@@ -284,14 +289,12 @@ final readonly class ReportController {
             $milli = Quantity::fromDatabaseValue((string) $row['total_issued'])->milliUnits();
 
             $ambulanceCodes[$ambCode] = $ambCode;
-            if (!isset($products[$prodId])) {
-                $products[$prodId] = [
-                    'product_name' => (string) $row['product_name'],
-                    'unit_symbol' => (string) $row['unit_symbol'],
-                    'by_ambulance' => [],
-                    'total_milli' => 0,
-                ];
-            }
+            $products[$prodId] ??= [
+                'product_name' => (string) $row['product_name'],
+                'unit_symbol' => (string) $row['unit_symbol'],
+                'by_ambulance' => [],
+                'total_milli' => 0,
+            ];
             $products[$prodId]['by_ambulance'][$ambCode] = ($products[$prodId]['by_ambulance'][$ambCode] ?? 0) + $milli;
             $products[$prodId]['total_milli'] += $milli;
         }

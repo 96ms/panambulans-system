@@ -7,15 +7,17 @@ namespace App\Shared\Security;
 use App\Shared\Config\AppConfig;
 use App\Shared\Config\PasswordHashAlgorithm;
 use App\Shared\Config\PwnedCheckMode;
-final readonly class PasswordPolicyValidator {
+
+final readonly class PasswordPolicyValidator
+{
     public function __construct(
         private AppConfig $config,
         private HibpClient $hibpClient,
-    ) {
-    }
+    ) {}
 
     // char count, maks bytes, without name/surname etc, hibp, local check, symbol, number
-    public function validate(string $password, array $forbiddenFragments = []): array {
+    public function validate(string $password, array $forbiddenFragments = []): array
+    {
         $errors = [];
         $length = mb_strlen($password, 'UTF-8');
 
@@ -55,7 +57,8 @@ final readonly class PasswordPolicyValidator {
         return $errors;
     }
 
-    private function isWeakLocal(string $normalized): bool {
+    private function isWeakLocal(string $normalized): bool
+    {
         if (in_array(trim($normalized), $this->config->weakPasswords, true)) {
             return true;
         }

@@ -15,12 +15,14 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use FastRoute\RouteCollector;
 
-final class ReportRoutes {
-    public static function register(RouteCollector $r, AppContext $ctx): void {
+final class ReportRoutes
+{
+    public static function register(RouteCollector $r, AppContext $ctx): void
+    {
         $adminAndStore = [UserRole::Admin, UserRole::Storekeeper];
         $adminOnly = [UserRole::Admin];
 
-        $ctrl = static fn (): ReportController => new ReportController(
+        $ctrl = static fn(): ReportController => new ReportController(
             $ctx->config,
             new ReportRepository($ctx->pdo),
             new AmbulanceRepository($ctx->pdo),
@@ -31,10 +33,10 @@ final class ReportRoutes {
             $ctx->renderer,
         );
 
-        $r->addRoute('GET', '/reports', new RouteDefinition(true, $adminAndStore, fn (Request $req, ?AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
-        $r->addRoute('GET', '/reports/monthly', new RouteDefinition(true, $adminAndStore, fn (Request $req, ?AuthenticatedUser $u): Response => $ctrl()->monthly($req, $u)));
-        $r->addRoute('GET', '/reports/ambulances', new RouteDefinition(true, $adminAndStore, fn (Request $req, ?AuthenticatedUser $u): Response => $ctrl()->ambulances($req, $u)));
-        $r->addRoute('GET', '/reports/issues', new RouteDefinition(true, $adminAndStore, fn (Request $req, ?AuthenticatedUser $u): Response => $ctrl()->issues($req, $u)));
-        $r->addRoute('GET', '/reports/cleaning', new RouteDefinition(true, $adminOnly, fn (Request $req, ?AuthenticatedUser $u): Response => $ctrl()->cleaning($req, $u)));
+        $r->addRoute('GET', '/reports', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
+        $r->addRoute('GET', '/reports/monthly', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->monthly($req, $u)));
+        $r->addRoute('GET', '/reports/ambulances', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->ambulances($req, $u)));
+        $r->addRoute('GET', '/reports/issues', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->issues($req, $u)));
+        $r->addRoute('GET', '/reports/cleaning', new RouteDefinition(true, $adminOnly, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->cleaning($req, $u)));
     }
 }

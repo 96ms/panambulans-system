@@ -6,11 +6,12 @@ namespace App\Shared\Security;
 
 use App\Shared\Config\AppConfig;
 
-final readonly class HibpClient {
-    public function __construct(private AppConfig $config) {
-    }
+final readonly class HibpClient
+{
+    public function __construct(private AppConfig $config) {}
 
-    public function isCompromised(string $password): ?bool {
+    public function isCompromised(string $password): ?bool
+    {
         $sha1 = strtoupper(sha1($password));
         $prefix = substr($sha1, 0, 5);
         $suffix = substr($sha1, 5);

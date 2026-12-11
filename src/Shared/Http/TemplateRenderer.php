@@ -15,8 +15,7 @@ final readonly class TemplateRenderer
         private AppConfig $config,
         private UrlGenerator $url,
         private CsrfTokenManager $csrf,
-    ) {
-    }
+    ) {}
 
     public function render(
         string $template,
@@ -48,9 +47,9 @@ final readonly class TemplateRenderer
             throw new RuntimeException(sprintf('Template not found: %s', $template));
         }
 
-        $e = static fn (string|int|float|null $val): string => HtmlEscaper::escape($val);
-        $url = fn (string $path): string => $this->url->to($path);
-        $csrfField = fn (): string => '<input type="hidden" name="_csrf" value="' . HtmlEscaper::escape($this->csrf->token()) . '">';
+        $e = static fn(string|int|float|null $val): string => HtmlEscaper::escape($val);
+        $url = fn(string $path): string => $this->url->to($path);
+        $csrfField = fn(): string => '<input type="hidden" name="_csrf" value="' . HtmlEscaper::escape($this->csrf->token()) . '">';
 
         extract($data, EXTR_SKIP);
 

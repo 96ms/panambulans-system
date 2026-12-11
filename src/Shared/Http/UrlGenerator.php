@@ -6,9 +6,7 @@ namespace App\Shared\Http;
 
 final readonly class UrlGenerator
 {
-    public function __construct(private string $basePath)
-    {
-    }
+    public function __construct(private string $basePath) {}
 
     public function to(string $path): string
     {

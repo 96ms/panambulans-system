@@ -7,12 +7,12 @@ namespace App\Features\AdminUsers;
 use App\Shared\Config\UserRole;
 use PDO;
 
-final readonly class AdminUserRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class AdminUserRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function findAll(): array {
+    public function findAll(): array
+    {
         $stmt = $this->pdo->query(
             'SELECT id, username, email, full_name, role, is_active, must_change_password, created_at
              FROM users
@@ -22,7 +22,8 @@ final readonly class AdminUserRepository {
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
-    public function findById(int $id): ?array {
+    public function findById(int $id): ?array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT id, username, email, full_name, role, is_active, must_change_password
              FROM users
@@ -35,7 +36,8 @@ final readonly class AdminUserRepository {
         return is_array($row) ? $row : null;
     }
 
-    public function existsUsernameOrEmail(string $username, string $email, ?int $excludeUserId = null): bool {
+    public function existsUsernameOrEmail(string $username, string $email, ?int $excludeUserId = null): bool
+    {
         $sql = 'SELECT id FROM users WHERE (username = :username OR email = :email)';
         $params = [
             'username' => $username,
@@ -77,7 +79,8 @@ final readonly class AdminUserRepository {
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function update(int $id, string $username, string $email, string $fullName, UserRole $role, bool $isActive): void {
+    public function update(int $id, string $username, string $email, string $fullName, UserRole $role, bool $isActive): void
+    {
         $stmt = $this->pdo->prepare(
             'UPDATE users
              SET username = :username,
@@ -98,7 +101,8 @@ final readonly class AdminUserRepository {
         ]);
     }
 
-    public function resetPassword(int $id, string $passwordHash): void {
+    public function resetPassword(int $id, string $passwordHash): void
+    {
         $stmt = $this->pdo->prepare(
             'UPDATE users
              SET password_hash = :password_hash,

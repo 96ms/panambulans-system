@@ -9,17 +9,17 @@ use App\Shared\Auth\SessionManager;
 use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
 
-final readonly class ChangePasswordHandler {
+final readonly class ChangePasswordHandler
+{
     public function __construct(
         private ChangePasswordRepository $repository,
         private PasswordHasher $hasher,
         private PasswordPolicyValidator $policyValidator,
         private SessionManager $session,
-    ) {
+    ) {}
 
-    }
-
-    public function handle(AuthenticatedUser $user, ChangePasswordInput $input): array {
+    public function handle(AuthenticatedUser $user, ChangePasswordInput $input): array
+    {
         $errors = [];
         $currentHash = $this->repository->getPasswordHash($user->id);
 

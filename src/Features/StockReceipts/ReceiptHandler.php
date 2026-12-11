@@ -18,8 +18,7 @@ final readonly class ReceiptHandler
     public function __construct(
         private PDO $pdo,
         private AppConfig $config,
-    ) {
-    }
+    ) {}
 
     public function handle(AuthenticatedUser $actor, ReceiptInput $input): array
     {
@@ -38,7 +37,7 @@ final readonly class ReceiptHandler
         }
 
         $receivedAt = $this->parseDateTime($input->receivedAtRaw);
-        if ($receivedAt === null) {
+        if (!$receivedAt instanceof \DateTimeImmutable) {
             $errors[] = 'Podaj poprawną datę i godzinę czynności';
         }
 
@@ -50,7 +49,7 @@ final readonly class ReceiptHandler
             $errors[] = sprintf('Uwaga może mieć maksymalnie %d znaków', $this->config->shortTextMaxLength);
         }
 
-        if ($errors !== [] || $quantity === null || $receivedAt === null) {
+        if ($errors !== [] || !$quantity instanceof \App\Shared\Value\Quantity || !$receivedAt instanceof \DateTimeImmutable) {
             return $errors;
         }
 

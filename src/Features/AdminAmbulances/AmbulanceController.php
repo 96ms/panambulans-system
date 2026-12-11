@@ -11,17 +11,17 @@ use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 
-final readonly class AmbulanceController {
+final readonly class AmbulanceController
+{
     public function __construct(
         private AmbulanceRepository $repository,
         private TemplateRenderer $renderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response{
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $editId = $request->queryInt('edit', 0);
         return Response::html(
             $this->renderer->render(
@@ -39,7 +39,8 @@ final readonly class AmbulanceController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $code = $request->bodyString('code');
         $reg = $request->bodyString('registration_number');
         $errors = $this->validate($code, $reg, null);
@@ -65,7 +66,8 @@ final readonly class AmbulanceController {
         return Response::redirect($this->url->to('/admin/ambulances'));
     }
 
-    public function update(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function update(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $existing = $this->repository->findById($id);
         if ($existing === null) {
             $this->session->flashError('Nie znaleziono ambulansu');

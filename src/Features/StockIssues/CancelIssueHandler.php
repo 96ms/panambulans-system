@@ -13,15 +13,15 @@ use DateTimeImmutable;
 use PDO;
 use Throwable;
 
-final readonly class CancelIssueHandler {
+final readonly class CancelIssueHandler
+{
     public function __construct(
         private PDO $pdo,
         private AppConfig $config,
-    ) {
+    ) {}
 
-    }
-
-    public function handle(AuthenticatedUser $actor, int $issueId, string $reason): array {
+    public function handle(AuthenticatedUser $actor, int $issueId, string $reason): array
+    {
         $this->pdo->beginTransaction();
         try {
             $issueStmt = $this->pdo->prepare('SELECT * FROM stock_issues WHERE id = :id FOR UPDATE');

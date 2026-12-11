@@ -6,12 +6,12 @@ namespace App\Features\CleaningLogs;
 
 use PDO;
 
-final readonly class CleaningLogRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class CleaningLogRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function getActiveChecklistGrouped(): array {
+    public function getActiveChecklistGrouped(): array
+    {
         $secStmt = $this->pdo->query(
             'SELECT id, name, description, is_required, sort_order
              FROM cleaning_sections
@@ -47,7 +47,8 @@ final readonly class CleaningLogRepository {
         return array_values($grouped);
     }
 
-    public function listLogs(?int $onlyUserId, int $page, int $perPage): array {
+    public function listLogs(?int $onlyUserId, int $page, int $perPage): array
+    {
         $where = $onlyUserId !== null ? 'WHERE l.user_id = :user_id' : '';
         $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM cleaning_logs l {$where}");
         if ($onlyUserId !== null) {
@@ -80,7 +81,8 @@ final readonly class CleaningLogRepository {
         ];
     }
 
-    public function findById(int $id): ?array {
+    public function findById(int $id): ?array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT l.*, a.code AS ambulance_code, u.full_name AS user_name
              FROM cleaning_logs l
@@ -95,7 +97,8 @@ final readonly class CleaningLogRepository {
         return is_array($row) ? $row : null;
     }
 
-    public function findSelectedTaskIds(int $logId): array {
+    public function findSelectedTaskIds(int $logId): array
+    {
         $stmt = $this->pdo->prepare('SELECT task_id FROM cleaning_log_items WHERE cleaning_log_id = :id');
         $stmt->execute(['id' => $logId]);
         $rows = $stmt->fetchAll();
@@ -108,7 +111,8 @@ final readonly class CleaningLogRepository {
         return $ids;
     }
 
-    public function findAudits(int $logId): array {
+    public function findAudits(int $logId): array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT aud.*, u.full_name AS changed_by_name
              FROM cleaning_log_audits aud

@@ -8,7 +8,8 @@ use App\Shared\Config\AppConfig;
 use App\Shared\Http\HttpsEnforcer;
 use App\Shared\Http\Request;
 
-final class SessionManager {
+final class SessionManager
+{
     private const string KEY_USER_ID = '_auth_user_id';
     private const string KEY_SESSION_VERSION = '_auth_session_version';
     private const string KEY_LAST_ACTIVITY = '_auth_last_activity';
@@ -20,18 +21,17 @@ final class SessionManager {
     public function __construct(
         private readonly AppConfig $config,
         private readonly HttpsEnforcer $httpsEnforcer,
-    ){
+    ) {}
 
-    }
-
-    public function start(Request $request): void {
-        if($this->started || session_status() === PHP_SESSION_ACTIVE) {
+    public function start(Request $request): void
+    {
+        if ($this->started || session_status() === PHP_SESSION_ACTIVE) {
             $this->started = true;
             return;
         }
 
-        if(!is_dir($this->config->sessionsPath)) {
-            @mkdir($this->config->sessionsPath, 0750, true);
+        if (!is_dir($this->config->sessionsPath)) {
+            @mkdir($this->config->sessionsPath, 0o750, true);
         }
 
         if (!headers_sent()) {
@@ -58,20 +58,20 @@ final class SessionManager {
             return;
         }
 
-        if (!isset($_SESSION)) {
-            $_SESSION = [];
-        }
+        $_SESSION ??= [];
         $this->started = true;
     }
 
-    public function login(int $userId, int $sessionVersion): void {
+    public function login(int $userId, int $sessionVersion): void
+    {
         session_regenerate_id(true);
         $_SESSION[self::KEY_USER_ID] = $userId;
         $_SESSION[self::KEY_SESSION_VERSION] = $sessionVersion;
         $_SESSION[self::KEY_LAST_ACTIVITY] = time();
     }
 
-    public function isIdleExpired(): bool {
+    public function isIdleExpired(): bool
+    {
         if ($this->userId() === null) {
             return false;
         }
@@ -81,27 +81,32 @@ final class SessionManager {
         return (time() - $lastTime) > $this->config->sessionIdleTimeoutSeconds;
     }
 
-    public function touchActivity(): void {
+    public function touchActivity(): void
+    {
         if ($this->userId() !== null) {
             $_SESSION[self::KEY_LAST_ACTIVITY] = time();
-        }  
+        }
     }
 
-    public function userId(): ?int {
+    public function userId(): ?int
+    {
         $val = $_SESSION[self::KEY_USER_ID] ?? null;
         return is_int($val) && $val > 0 ? $val : null;
     }
 
-    public function sessionVersion(): int {
+    public function sessionVersion(): int
+    {
         $val = $_SESSION[self::KEY_SESSION_VERSION] ?? 0;
-        return is_int($val) ? $val : 0;    
+        return is_int($val) ? $val : 0;
     }
 
-    public function updateSessionVersion(int $version): void {
-        $_SESSION[self::KEY_SESSION_VERSION] = $version; 
+    public function updateSessionVersion(int $version): void
+    {
+        $_SESSION[self::KEY_SESSION_VERSION] = $version;
     }
 
-    public function logout(): void {
+    public function logout(): void
+    {
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
@@ -127,30 +132,36 @@ final class SessionManager {
         $this->started = false;
     }
 
-    public function set(string $key, mixed $value): void {
+    public function set(string $key, mixed $value): void
+    {
         $_SESSION[$key] = $value;
     }
 
-    public function getString(string $key): string {
+    public function getString(string $key): string
+    {
         $val = $_SESSION[$key] ?? '';
         return is_string($val) ? $val : '';
     }
 
-    public function flashSuccess(string $message): void {
+    public function flashSuccess(string $message): void
+    {
         $_SESSION[self::KEY_FLASH_SUCCESS] = $message;
     }
 
-    public function flashError(string $message): void {
+    public function flashError(string $message): void
+    {
         $_SESSION[self::KEY_FLASH_ERROR] = $message;
     }
 
-    public function pullFlashSuccess(): ?string {
+    public function pullFlashSuccess(): ?string
+    {
         $val = $_SESSION[self::KEY_FLASH_SUCCESS] ?? null;
         unset($_SESSION[self::KEY_FLASH_SUCCESS]);
         return is_string($val) ? $val : null;
     }
 
-    public function pullFlashError(): ?string {
+    public function pullFlashError(): ?string
+    {
         $val = $_SESSION[self::KEY_FLASH_ERROR] ?? null;
         unset($_SESSION[self::KEY_FLASH_ERROR]);
         return is_string($val) ? $val : null;

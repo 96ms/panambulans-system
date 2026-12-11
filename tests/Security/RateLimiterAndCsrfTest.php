@@ -12,8 +12,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\TestConfigFactory;
 
 // yeah i dont like writing tests :/
-final class RateLimiterAndCsrfTest extends TestCase {
-    public function testRateLimiterBlocksAfterMaxAttempts(): void {
+final class RateLimiterAndCsrfTest extends TestCase
+{
+    public function testRateLimiterBlocksAfterMaxAttempts(): void
+    {
         $dir = sys_get_temp_dir() . '/rl_test_' . bin2hex(random_bytes(4));
         $limiter = new FileRateLimiter($dir);
 
@@ -28,7 +30,8 @@ final class RateLimiterAndCsrfTest extends TestCase {
         @rmdir($dir);
     }
 
-    public function testCsrfVerificationAndRotation(): void {
+    public function testCsrfVerificationAndRotation(): void
+    {
         $_SESSION = [];
         $config = TestConfigFactory::create([
             'app' => ['require_https' => false],

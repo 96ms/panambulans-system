@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Features\CleaningLogs;
 
-final readonly class CleaningLogInput {
+final readonly class CleaningLogInput
+{
     public function __construct(
         public int $ambulanceId,
         public string $workDate,
@@ -13,7 +14,5 @@ final readonly class CleaningLogInput {
         public bool $endsNextDay,
         public array $selectedTaskIds,
         public string $notes,
-    ) {
-        
-    }
+    ) {}
 }

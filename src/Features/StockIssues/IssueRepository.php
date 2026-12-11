@@ -6,12 +6,12 @@ namespace App\Features\StockIssues;
 
 use PDO;
 
-final readonly class IssueRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class IssueRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function listIssues(?int $onlyUserId, int $page, int $perPage): array {
+    public function listIssues(?int $onlyUserId, int $page, int $perPage): array
+    {
         $where = $onlyUserId !== null ? 'WHERE i.user_id = :user_id' : '';
         $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM stock_issues i {$where}");
         if ($onlyUserId !== null) {
@@ -47,7 +47,8 @@ final readonly class IssueRepository {
         ];
     }
 
-    public function findById(int $id): ?array {
+    public function findById(int $id): ?array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT i.*, a.code AS ambulance_code, p.name AS product_name, u.symbol AS unit_symbol, usr.full_name AS user_name
              FROM stock_issues i
@@ -64,7 +65,8 @@ final readonly class IssueRepository {
         return is_array($row) ? $row : null;
     }
 
-    public function findAuditsForIssue(int $issueId): array {
+    public function findAuditsForIssue(int $issueId): array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT aud.*, usr.full_name AS changed_by_name,
                     oa.code AS old_ambulance_code, na.code AS new_ambulance_code,

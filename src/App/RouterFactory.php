@@ -12,10 +12,13 @@ use App\Features\Reports\ReportRoutes;
 use App\Features\StockIssues\IssueRoutes;
 use FastRoute\Dispatcher;
 use FastRoute\RouteCollector;
+
 use function FastRoute\simpleDispatcher;
 
-final class RouterFactory {
-    public static function createDispatcher(AppContext $ctx): Dispatcher {
+final class RouterFactory
+{
+    public static function createDispatcher(AppContext $ctx): Dispatcher
+    {
         return simpleDispatcher(static function (RouteCollector $r) use ($ctx): void {
             AuthRoutes::register($r, $ctx);
             AdminRoutes::register($r, $ctx);

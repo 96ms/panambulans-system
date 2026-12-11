@@ -30,7 +30,7 @@ try {
 } catch (Throwable $exception) {
     $logsDir = $rootPath . '/storage/logs';
     if (!is_dir($logsDir)) {
-        @mkdir($logsDir, 0750, true);
+        @mkdir($logsDir, 0o750, true);
     }
     $line = sprintf(
         "[%s] Bootstrap %s: %s in %s:%d\n",

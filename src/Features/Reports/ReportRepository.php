@@ -6,12 +6,12 @@ namespace App\Features\Reports;
 
 use PDO;
 
-final readonly class ReportRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class ReportRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function monthlyIssues(int $year, int $month): array {
+    public function monthlyIssues(int $year, int $month): array
+    {
         $start = sprintf('%04d-%02d-01 00:00:00', $year, $month);
         $end = date('Y-m-t 23:59:59', strtotime(sprintf('%04d-%02d-01', $year, $month)));
 
@@ -36,7 +36,8 @@ final readonly class ReportRepository {
         return $stmt->fetchAll();
     }
 
-    public function ambulanceComparison(string $dateFrom, string $dateTo, array $ambulanceIds): array {
+    public function ambulanceComparison(string $dateFrom, string $dateTo, array $ambulanceIds): array
+    {
         $conditions = ['i.is_cancelled = 0', 'i.issued_at >= :date_from', 'i.issued_at <= :date_to'];
         $params = [
             'date_from' => $dateFrom . ' 00:00:00',
@@ -71,7 +72,8 @@ final readonly class ReportRepository {
         return $stmt->fetchAll();
     }
 
-    public function detailedIssues(string $dateFrom, string $dateTo, int $productId, int $ambulanceId, int $userId): array {
+    public function detailedIssues(string $dateFrom, string $dateTo, int $productId, int $ambulanceId, int $userId): array
+    {
         $conditions = ['i.is_cancelled = 0', 'i.issued_at >= :date_from', 'i.issued_at <= :date_to'];
         $params = [
             'date_from' => $dateFrom . ' 00:00:00',
@@ -107,7 +109,8 @@ final readonly class ReportRepository {
         return $stmt->fetchAll();
     }
 
-    public function cleaningSummary(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array {
+    public function cleaningSummary(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array
+    {
         $conditions = ['l.work_date >= :date_from', 'l.work_date <= :date_to'];
         $params = [
             'date_from' => $dateFrom,
@@ -138,7 +141,8 @@ final readonly class ReportRepository {
         return $stmt->fetchAll();
     }
 
-    public function cleaningDetails(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array {
+    public function cleaningDetails(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array
+    {
         $conditions = ['l.work_date >= :date_from', 'l.work_date <= :date_to'];
         $params = [
             'date_from' => $dateFrom,

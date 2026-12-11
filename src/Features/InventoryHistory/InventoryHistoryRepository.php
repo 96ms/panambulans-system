@@ -7,12 +7,12 @@ namespace App\Features\InventoryHistory;
 use App\Shared\Config\InventoryOperationType;
 use PDO;
 
-final readonly class InventoryHistoryRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class InventoryHistoryRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function search(int $productId, ?InventoryOperationType $operationType, string $dateFrom, string $dateTo, int $page, int $perPage): array {
+    public function search(int $productId, ?InventoryOperationType $operationType, string $dateFrom, string $dateTo, int $page, int $perPage): array
+    {
         $conditions = [];
         $params = [];
 
@@ -21,7 +21,7 @@ final readonly class InventoryHistoryRepository {
             $params['product_id'] = $productId;
         }
 
-        if ($operationType !== null) {
+        if ($operationType instanceof \App\Shared\Config\InventoryOperationType) {
             $conditions[] = 'l.operation_type = :op_type';
             $params['op_type'] = $operationType->value;
         }

@@ -17,8 +17,7 @@ final readonly class CleaningLogHandler
         private PDO $pdo,
         private AppConfig $config,
         private DurationCalculator $durationCalculator,
-    ) {
-    }
+    ) {}
 
     public function create(AuthenticatedUser $actor, CleaningLogInput $input): array
     {
@@ -78,7 +77,7 @@ final readonly class CleaningLogHandler
         $oldItems = $oldItemsStmt->fetchAll();
 
         $existingTaskIds = array_map(
-            static fn (array $row): int => (int) $row['task_id'],
+            static fn(array $row): int => (int) $row['task_id'],
             $oldItems
         );
 
@@ -96,7 +95,7 @@ final readonly class CleaningLogHandler
             'duration_minutes' => (int) $existing['duration_minutes'],
             'notes' => (string) ($existing['notes'] ?? ''),
             'tasks' => array_map(
-                static fn (array $row): string => (string) $row['section_name_snapshot'] . ': ' . (string) $row['task_name_snapshot'],
+                static fn(array $row): string => $row['section_name_snapshot'] . ': ' . $row['task_name_snapshot'],
                 $oldItems
             ),
         ];
@@ -110,7 +109,7 @@ final readonly class CleaningLogHandler
             'duration_minutes' => $validated['duration_minutes'],
             'notes' => $input->notes,
             'tasks' => array_map(
-                static fn (array $row): string => (string) $row['section_name'] . ': ' . (string) $row['task_name'],
+                static fn(array $row): string => $row['section_name'] . ': ' . $row['task_name'],
                 $validated['resolved_tasks']
             ),
         ];

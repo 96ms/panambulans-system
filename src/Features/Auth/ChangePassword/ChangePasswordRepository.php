@@ -6,13 +6,12 @@ namespace App\Features\Auth\ChangePassword;
 
 use PDO;
 
-final readonly class ChangePasswordRepository {
-    public function __construct(private PDO $pdo)
+final readonly class ChangePasswordRepository
+{
+    public function __construct(private PDO $pdo) {}
+
+    public function getPasswordHash(int $userId): ?string
     {
-
-    }
-
-    public function getPasswordHash(int $userId): ?string {
         $stmt = $this->pdo->prepare('SELECT password_hash FROM users WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute(['id' => $userId]);
         $row = $stmt->fetch();
@@ -20,7 +19,8 @@ final readonly class ChangePasswordRepository {
         return is_array($row) ? (string) $row['password_hash'] : null;
     }
 
-    public function updatePassword(int $userId, string $newHash): int {
+    public function updatePassword(int $userId, string $newHash): int
+    {
         $stmt = $this->pdo->prepare(
             'UPDATE users
              SET password_hash = :hash, must_change_password = 0, session_version = session_version + 1

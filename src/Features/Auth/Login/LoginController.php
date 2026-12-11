@@ -13,7 +13,8 @@ use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 
-final readonly class LoginController {
+final readonly class LoginController
+{
     public function __construct(
         private AuthGuard $authGuard,
         private LoginHandler $handler,
@@ -22,15 +23,13 @@ final readonly class LoginController {
         private SessionManager $session,
         private UrlGenerator $url,
         private ClientIpResolver $ipResolver,
-    ) {
+    ) {}
 
-    }
-
-    public function showForm(Request $request): Response {
-        if ($this->authGuard->resolveCurrentUser() !== null) {
+    public function showForm(): Response
+    {
+        if ($this->authGuard->resolveCurrentUser() instanceof \App\Shared\Auth\AuthenticatedUser) {
             return Response::redirect($this->url->to('/'));
         }
-
         return Response::html(
             $this->renderer->render(
                 'auth/login',
@@ -44,7 +43,7 @@ final readonly class LoginController {
 
     public function submit(Request $request): Response
     {
-        if ($this->authGuard->resolveCurrentUser() !== null) {
+        if ($this->authGuard->resolveCurrentUser() instanceof \App\Shared\Auth\AuthenticatedUser) {
             return Response::redirect($this->url->to('/'));
         }
 

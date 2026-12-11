@@ -10,8 +10,10 @@ use App\Shared\Security\PasswordPolicyValidator;
 use PHPUnit\Framework\TestCase;
 use Tests\TestConfigFactory;
 
-final class PasswordPolicyAndHashingTest extends TestCase {
-    public function testRejectsShortAndWeakPasswordsAndAcceptsLongPassphrase(): void {
+final class PasswordPolicyAndHashingTest extends TestCase
+{
+    public function testRejectsShortAndWeakPasswordsAndAcceptsLongPassphrase(): void
+    {
         $config = TestConfigFactory::create();
         $validator = new PasswordPolicyValidator($config, new HibpClient($config));
 
@@ -21,7 +23,8 @@ final class PasswordPolicyAndHashingTest extends TestCase {
         self::assertSame([], $validator->validate('pisanie testow jest nudne i trudne 66', ['jan.niezbedny']));
     }
 
-    public function testHashesAndVerifiesWithArgon2id(): void {
+    public function testHashesAndVerifiesWithArgon2id(): void
+    {
         $config = TestConfigFactory::create();
         $hasher = new PasswordHasher($config);
         $hash = $hasher->hash('bezpieczna fraza do testow 1337');

@@ -9,6 +9,7 @@
 /storage/sessions/*
 !/storage/sessions/.gitkeep
 .phpunit.result.cache
+.php-cs-fixer.cache
 .idea/
 .vscode/
 .DS_Store

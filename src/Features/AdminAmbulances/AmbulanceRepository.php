@@ -6,29 +6,32 @@ namespace App\Features\AdminAmbulances;
 
 use PDO;
 
-final readonly class AmbulanceRepository {
-    public function __construct(private PDO $pdo) {
+final readonly class AmbulanceRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    }
-
-    public function findAll(): array {
+    public function findAll(): array
+    {
         $stmt = $this->pdo->query('SELECT id, code, registration_number, is_active, created_at FROM ambulances ORDER BY is_active DESC, code ASC');
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
-    public function findActive(): array {
+    public function findActive(): array
+    {
         $stmt = $this->pdo->query('SELECT id, code, registration_number FROM ambulances WHERE is_active = 1 ORDER BY code ASC');
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
-    public function findById(int $id): ?array {
+    public function findById(int $id): ?array
+    {
         $stmt = $this->pdo->prepare('SELECT id, code, registration_number, is_active FROM ambulances WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
     }
 
-    public function existsCode(string $code, ?int $excludeId = null): bool {
+    public function existsCode(string $code, ?int $excludeId = null): bool
+    {
         $sql = 'SELECT id FROM ambulances WHERE code = :code';
         $params = ['code' => $code];
         if ($excludeId !== null) {
@@ -40,7 +43,8 @@ final readonly class AmbulanceRepository {
         return $stmt->fetch() !== false;
     }
 
-    public function create(string $code, ?string $registrationNumber): void {
+    public function create(string $code, ?string $registrationNumber): void
+    {
         $stmt = $this->pdo->prepare('INSERT INTO ambulances (code, registration_number, is_active) VALUES (:code, :reg, 1)');
         $stmt->execute([
             'code' => $code,
@@ -48,7 +52,8 @@ final readonly class AmbulanceRepository {
         ]);
     }
 
-    public function update(int $id, string $code, ?string $registrationNumber, bool $isActive): void {
+    public function update(int $id, string $code, ?string $registrationNumber, bool $isActive): void
+    {
         $stmt = $this->pdo->prepare(
             'UPDATE ambulances SET code = :code, registration_number = :reg, is_active = :active WHERE id = :id'
         );

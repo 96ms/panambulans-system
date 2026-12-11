@@ -16,7 +16,8 @@ use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 use DateTimeImmutable;
 
-final readonly class IssueController {
+final readonly class IssueController
+{
     public function __construct(
         private IssueRepository $issues,
         private AmbulanceRepository $ambulances,
@@ -29,11 +30,10 @@ final readonly class IssueController {
         private ErrorRenderer $errorRenderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $page = max(1, $request->queryInt('page', 1));
         $perPage = $this->config->paginationPerPage;
         $onlyUserId = $user->isCleaner() ? $user->id : null;
@@ -59,7 +59,8 @@ final readonly class IssueController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $input = new IssueInput(
             ambulanceId: $request->bodyInt('ambulance_id'),
             productId: $request->bodyInt('product_id'),
@@ -96,7 +97,8 @@ final readonly class IssueController {
         return Response::redirect($this->url->to('/issues'));
     }
 
-    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
@@ -121,7 +123,8 @@ final readonly class IssueController {
         );
     }
 
-    public function update(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function update(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
@@ -166,7 +169,8 @@ final readonly class IssueController {
         return Response::redirect($this->url->to('/issues'));
     }
 
-    public function cancel(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function cancel(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
@@ -186,7 +190,8 @@ final readonly class IssueController {
         return Response::redirect($this->url->to('/issues'));
     }
 
-    public function audit(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function audit(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
@@ -209,7 +214,8 @@ final readonly class IssueController {
         );
     }
 
-    private function canModify(AuthenticatedUser $user, array $issue): bool {
+    private function canModify(AuthenticatedUser $user, array $issue): bool
+    {
         return $user->isAdmin() || ((int) $issue['user_id']) === $user->id;
     }
 }

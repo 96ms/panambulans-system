@@ -11,8 +11,7 @@ final readonly class SecurityHeadersMiddleware
     public function __construct(
         private AppConfig $config,
         private HttpsEnforcer $httpsEnforcer,
-    ) {
-    }
+    ) {}
 
     public function apply(Request $request, Response $response): Response
     {

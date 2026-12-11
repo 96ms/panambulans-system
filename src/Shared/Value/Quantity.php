@@ -11,9 +11,7 @@ final readonly class Quantity
     private const int SCALE = 1000;
     private const int MAX_WHOLE_DIGITS = 9;
 
-    private function __construct(private int $milliUnits)
-    {
-    }
+    private function __construct(private int $milliUnits) {}
 
     public static function fromString(string $raw): self
     {

@@ -8,13 +8,15 @@ use RuntimeException;
 
 final readonly class FileRateLimiter
 {
-    public function __construct(private string $storageDirectory) {
-        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0750, true) && !is_dir($this->storageDirectory)) {
+    public function __construct(private string $storageDirectory)
+    {
+        if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0o750, true) && !is_dir($this->storageDirectory)) {
             throw new RuntimeException('Cannot initialize rate limiter dir sir :/');
         }
     }
 
-    public function hit(string $bucket, string $key, int $maxAttempts, int $windowSeconds): bool {
+    public function hit(string $bucket, string $key, int $maxAttempts, int $windowSeconds): bool
+    {
         $path = $this->filePath($bucket, $key);
         $now = time();
 
@@ -43,7 +45,8 @@ final readonly class FileRateLimiter
         }
     }
 
-    public function tooManyAttempts(string $bucket, string $key, int $maxAttempts, int $windowSeconds): bool {
+    public function tooManyAttempts(string $bucket, string $key, int $maxAttempts, int $windowSeconds): bool
+    {
         $path = $this->filePath($bucket, $key);
         if (!is_file($path)) {
             return false;
@@ -69,19 +72,22 @@ final readonly class FileRateLimiter
         }
     }
 
-    public function clear(string $bucket, string $key): void {
+    public function clear(string $bucket, string $key): void
+    {
         $path = $this->filePath($bucket, $key);
         if (is_file($path)) {
             @unlink($path);
         }
     }
 
-    private function filePath(string $bucket, string $key): string {
+    private function filePath(string $bucket, string $key): string
+    {
         $hash = hash('sha256', $bucket . ':' . $key);
         return rtrim($this->storageDirectory, '/') . '/' . $hash . '.json';
     }
 
-    private function readTimestamps(mixed $handle, int $cutoff): array {
+    private function readTimestamps(mixed $handle, int $cutoff): array
+    {
         if (!is_resource($handle)) {
             return [];
         }
@@ -107,7 +113,8 @@ final readonly class FileRateLimiter
         return $filtered;
     }
 
-    private function writeTimestamps(mixed $handle, array $timestamps): void {
+    private function writeTimestamps(mixed $handle, array $timestamps): void
+    {
         if (!is_resource($handle)) {
             return;
         }

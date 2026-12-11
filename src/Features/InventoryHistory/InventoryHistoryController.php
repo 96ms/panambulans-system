@@ -12,17 +12,17 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 
-final readonly class InventoryHistoryController {
+final readonly class InventoryHistoryController
+{
     public function __construct(
         private InventoryHistoryRepository $history,
         private ProductRepository $products,
         private AppConfig $config,
         private TemplateRenderer $renderer,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $productId = $request->queryInt('product_id', 0);
         $opType = InventoryOperationType::tryFrom($request->queryString('operation_type'));
         $dateFrom = $this->validDate($request->queryString('date_from'));

@@ -1,4 +1,5 @@
-<?php 
+<?php
+
 
 declare(strict_types=1);
 
@@ -10,15 +11,15 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 
-final readonly class DashboardController {
+final readonly class DashboardController
+{
     public function __construct(
         private TemplateRenderer $renderer,
         private SessionManager $session,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         return Response::html(
             $this->renderer->render(
                 'dashboard',

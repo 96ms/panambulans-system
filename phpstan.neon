@@ -1,8 +1,8 @@
 parameters:
-    level: max
+    level: 6
     paths:
         - src
         - tests
-    ignoreErrors:
-        - '#missingType\.iterableValue#'
-        - '#missingType\.generics#'
+        - bin
+        - public
+    ignoreErrors: []

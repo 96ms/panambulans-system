@@ -1,18 +1,19 @@
-<?php 
+<?php
+
 
 declare(strict_types=1);
 
 namespace App\Shared\Auth;
 
-final readonly class AuthGuard {
+final readonly class AuthGuard
+{
     public function __construct(
         private SessionManager $session,
         private AuthUserProvider $userProvider,
-    ) {
+    ) {}
 
-    }
-
-    public function resolveCurrentUser(): ?AuthenticatedUser {
+    public function resolveCurrentUser(): ?AuthenticatedUser
+    {
         $userId = $this->session->userId();
         if ($userId === null) {
             return null;
@@ -24,7 +25,7 @@ final readonly class AuthGuard {
         }
 
         $user = $this->userProvider->findActiveById($userId);
-        if ($user === null || $user->sessionVersion !== $this->session->sessionVersion()) {
+        if (!$user instanceof \App\Shared\Auth\AuthenticatedUser || $user->sessionVersion !== $this->session->sessionVersion()) {
             $this->session->logout();
             return null;
         }

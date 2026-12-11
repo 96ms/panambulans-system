@@ -10,8 +10,7 @@ final readonly class Response
         public int $statusCode,
         public string $body,
         public array $headers = [],
-    ) {
-    }
+    ) {}
 
     public static function html(string $html, int $statusCode = 200, array $headers = []): self
     {

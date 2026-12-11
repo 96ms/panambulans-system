@@ -8,9 +8,7 @@ use App\Shared\Config\AppConfig;
 
 final readonly class ClientIpResolver
 {
-    public function __construct(private AppConfig $config)
-    {
-    }
+    public function __construct(private AppConfig $config) {}
 
     public function resolve(Request $request): string
     {

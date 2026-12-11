@@ -11,17 +11,17 @@ use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 
-final readonly class DictionaryController {
+final readonly class DictionaryController
+{
     public function __construct(
         private DictionaryRepository $repository,
         private TemplateRenderer $renderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response{
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         return Response::html(
             $this->renderer->render(
                 'admin/dictionaries',
@@ -39,7 +39,8 @@ final readonly class DictionaryController {
         );
     }
 
-    public function createCategory(Request $request, AuthenticatedUser $user): Response{
+    public function createCategory(Request $request): Response
+    {
         $name = $request->bodyString('name');
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 100) {
             $this->session->flashError('Nazwa kategorii musi mieć od 2 do 100 znaków');
@@ -53,7 +54,8 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function updateCategory(Request $request, AuthenticatedUser $user, int $id): Response{
+    public function updateCategory(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $name = $request->bodyString('name');
         $active = $request->bodyBool('is_active');
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 100) {
@@ -68,7 +70,8 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function createUnit(Request $request, AuthenticatedUser $user): Response {
+    public function createUnit(Request $request): Response
+    {
         $name = $request->bodyString('name');
         $symbol = $request->bodyString('symbol');
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 50 || $symbol === '' || mb_strlen($symbol, 'UTF-8') > 20) {
@@ -83,7 +86,8 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function updateUnit(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function updateUnit(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $name = $request->bodyString('name');
         $symbol = $request->bodyString('symbol');
         $active = $request->bodyBool('is_active');
@@ -99,7 +103,7 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function createSection(Request $request, AuthenticatedUser $user): Response
+    public function createSection(Request $request): Response
     {
         $name = $request->bodyString('name');
         $description = $request->bodyString('description');
@@ -138,7 +142,8 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function createTask(Request $request, AuthenticatedUser $user): Response {
+    public function createTask(Request $request): Response
+    {
         $sectionId = $request->bodyInt('section_id');
         $name = $request->bodyString('name');
         $isPeriodic = $request->bodyBool('is_periodic');
@@ -156,7 +161,8 @@ final readonly class DictionaryController {
         return Response::redirect($this->url->to('/admin/dictionaries'));
     }
 
-    public function updateTask(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function updateTask(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $sectionId = $request->bodyInt('section_id');
         $name = $request->bodyString('name');
         $isPeriodic = $request->bodyBool('is_periodic');

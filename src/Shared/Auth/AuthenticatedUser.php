@@ -6,7 +6,8 @@ namespace App\Shared\Auth;
 
 use App\Shared\Config\UserRole;
 
-final readonly class AuthenticatedUser {
+final readonly class AuthenticatedUser
+{
     public function __construct(
         public int $id,
         public string $username,
@@ -15,22 +16,24 @@ final readonly class AuthenticatedUser {
         public UserRole $role,
         public bool $mustChangePassword,
         public int $sessionVersion,
-    ){
-
-    }
-    public function hasRole(UserRole ...$roles): bool {
+    ) {}
+    public function hasRole(UserRole ...$roles): bool
+    {
         return in_array($this->role, $roles, true);
     }
 
-    public function isAdmin(): bool {
+    public function isAdmin(): bool
+    {
         return $this->role === UserRole::Admin;
     }
 
-    public function isStorekeeper(): bool {
+    public function isStorekeeper(): bool
+    {
         return $this->role === UserRole::Storekeeper;
     }
 
-    public function isCleaner(): bool {
+    public function isCleaner(): bool
+    {
         return $this->role === UserRole::Cleaner;
     }
 }

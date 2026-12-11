@@ -6,8 +6,10 @@ namespace Tests;
 
 use App\Shared\Config\AppConfig;
 
-final class TestConfigFactory {
-    public static function create(array $overrides = []): AppConfig {
+final class TestConfigFactory
+{
+    public static function create(array $overrides = []): AppConfig
+    {
         $root = dirname(__DIR__);
         $raw = require $root . '/config/app.php';
         $raw['app']['env'] = 'test';

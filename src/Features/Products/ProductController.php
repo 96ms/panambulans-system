@@ -15,7 +15,8 @@ use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 
-final readonly class ProductController {
+final readonly class ProductController
+{
     public function __construct(
         private ProductRepository $products,
         private DictionaryRepository $dictionaries,
@@ -24,11 +25,10 @@ final readonly class ProductController {
         private ErrorRenderer $errorRenderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $q = $request->queryString('q');
         $categoryId = $request->queryInt('category_id', 0);
         $status = ProductStatusFilter::fromInput($request->queryString('status', ProductStatusFilter::Active->value));
@@ -58,7 +58,8 @@ final readonly class ProductController {
         );
     }
 
-    public function showCreateForm(Request $request, AuthenticatedUser $user): Response {
+    public function showCreateForm(Request $request, AuthenticatedUser $user): Response
+    {
         return Response::html(
             $this->renderer->render(
                 'products/form',
@@ -74,7 +75,8 @@ final readonly class ProductController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $name = $request->bodyString('name');
         $categoryId = $request->bodyInt('category_id');
         $unitId = $request->bodyInt('unit_id');
@@ -110,7 +112,8 @@ final readonly class ProductController {
         return Response::redirect($this->url->to('/products'));
     }
 
-    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $product = $this->products->findById($id);
         if ($product === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono produktu', $user);
@@ -131,7 +134,8 @@ final readonly class ProductController {
         );
     }
 
-    public function update(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function update(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $existing = $this->products->findById($id);
         if ($existing === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono produktu', $user);
@@ -172,7 +176,8 @@ final readonly class ProductController {
         return Response::redirect($this->url->to('/products'));
     }
 
-    private function validate(string $name, int $categoryId, int $unitId, string $description, ?array $existing): array {
+    private function validate(string $name, int $categoryId, int $unitId, string $description, ?array $existing): array
+    {
         $errors = [];
         if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 180) {
             $errors[] = 'Nazwa produktu musi mieć od 2 do 180 znakow';

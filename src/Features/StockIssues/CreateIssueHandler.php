@@ -14,9 +14,7 @@ use Throwable;
 
 final readonly class CreateIssueHandler
 {
-    public function __construct(private PDO $pdo)
-    {
-    }
+    public function __construct(private PDO $pdo) {}
 
     public function handle(AuthenticatedUser $actor, IssueInput $input): array
     {
@@ -33,11 +31,11 @@ final readonly class CreateIssueHandler
         }
 
         $issuedAt = $this->parseDateTime($input->issuedAtRaw);
-        if ($issuedAt === null) {
+        if (!$issuedAt instanceof \DateTimeImmutable) {
             $errors[] = 'Podaj poprawną datę i godzinę wydania';
         }
 
-        if ($errors !== [] || $quantity === null || $issuedAt === null) {
+        if ($errors !== [] || !$quantity instanceof \App\Shared\Value\Quantity || !$issuedAt instanceof \DateTimeImmutable) {
             return $errors;
         }
 
@@ -110,7 +108,7 @@ final readonly class CreateIssueHandler
                 'ref_id' => $issueId,
                 'delta' => $negDelta->toDatabaseString(),
                 'stock_after' => $newStock->toDatabaseString(),
-                'description' => mb_substr('Wydano do ambulansu: ' . (string) $ambulance['code'], 0, 255, 'UTF-8'),
+                'description' => mb_substr('Wydano do ambulansu: ' . $ambulance['code'], 0, 255, 'UTF-8'),
                 'occurred_at' => $formattedDate,
             ]);
 

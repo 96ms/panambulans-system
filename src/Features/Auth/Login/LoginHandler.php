@@ -10,7 +10,8 @@ use App\Shared\Security\CsrfTokenManager;
 use App\Shared\Security\FileRateLimiter;
 use App\Shared\Security\PasswordHasher;
 
-final readonly class LoginHandler {
+final readonly class LoginHandler
+{
     public function __construct(
         private AppConfig $config,
         private LoginRepository $repository,
@@ -18,11 +19,10 @@ final readonly class LoginHandler {
         private FileRateLimiter $rateLimiter,
         private SessionManager $session,
         private CsrfTokenManager $csrf,
-    ) {
+    ) {}
 
-    }
-
-    public function handle(LoginInput $input, string $clientIp): LoginResult {
+    public function handle(LoginInput $input, string $clientIp): LoginResult
+    {
         $identifier = trim($input->identifier);
         $normalizedKey = $clientIp . '|' . mb_strtolower($identifier, 'UTF-8');
 
@@ -76,7 +76,8 @@ final readonly class LoginHandler {
         );
     }
 
-    private function recordFailure(string $clientIp, string $normalizedKey): void {
+    private function recordFailure(string $clientIp, string $normalizedKey): void
+    {
         $this->rateLimiter->hit(
             'login_ip',
             $clientIp,

@@ -22,7 +22,8 @@ use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
 use PDO;
 
-final readonly class AppContext {
+final readonly class AppContext
+{
     public PDO $pdo;
     public HttpsEnforcer $httpsEnforcer;
     public ClientIpResolver $ipResolver;
@@ -37,7 +38,8 @@ final readonly class AppContext {
     public PasswordHasher $passwordHasher;
     public PasswordPolicyValidator $passwordPolicy;
 
-    public function __construct(public AppConfig $config) {
+    public function __construct(public AppConfig $config)
+    {
         $this->pdo = (new ConnectionFactory($config))->create();
         $this->httpsEnforcer = new HttpsEnforcer($config);
         $this->ipResolver = new ClientIpResolver($config);

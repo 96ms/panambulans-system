@@ -70,8 +70,7 @@ final readonly class AppConfig
         public string $pdfOrientation,
         public string $issueReportDisclaimer,
         public string $cleaningReportDisclaimer,
-    ) {
-    }
+    ) {}
 
     public static function fromArray(string $rootPath, array $raw): self
     {
@@ -159,7 +158,7 @@ final readonly class AppConfig
             hibpApiBaseUrl: rtrim(self::requireString($security, 'hibp_api_base_url'), '/') . '/',
             hibpUserAgent: self::requireString($security, 'hibp_user_agent'),
             hibpTimeoutSeconds: max(1, min(10, self::intVal($security, 'hibp_timeout_seconds'))),
-            weakPasswords: array_values(array_map('strval', $weakList)),
+            weakPasswords: array_values(array_map(strval(...), $weakList)),
             hstsMaxAge: max(0, self::intVal($security, 'hsts_max_age')),
             cspPolicy: self::requireString($security, 'csp_policy'),
             rateLimitGlobalMaxRequests: max(10, self::intVal($rateLimit, 'global_max_requests')),

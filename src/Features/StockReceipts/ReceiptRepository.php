@@ -6,12 +6,12 @@ namespace App\Features\StockReceipts;
 
 use PDO;
 
-final readonly class ReceiptRepository {
-    public function __construct(private PDO $pdo) {
-        
-    }
+final readonly class ReceiptRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    public function listRecent(int $page, int $perPage): array {
+    public function listRecent(int $page, int $perPage): array
+    {
         $countStmt = $this->pdo->query('SELECT COUNT(*) FROM stock_receipts');
         $total = $countStmt !== false ? (int) $countStmt->fetchColumn() : 0;
 

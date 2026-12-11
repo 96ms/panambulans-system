@@ -10,15 +10,15 @@ use App\Shared\Http\TemplateRenderer;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
-final readonly class PdfExporter {
+final readonly class PdfExporter
+{
     public function __construct(
         private AppConfig $config,
         private TemplateRenderer $renderer,
-    ) {
+    ) {}
 
-    }
-
-    public function export(string $filename, string $title, string $subtitle, array $headers, array $rows, string $disclaimer): Response {
+    public function export(string $filename, string $title, string $subtitle, array $headers, array $rows, string $disclaimer): Response
+    {
         $html = $this->renderer->renderPartial('reports/pdf_document', [
             'title' => $title,
             'subtitle' => $subtitle,

@@ -7,12 +7,12 @@ namespace App\Features\Products;
 use App\Shared\Config\ProductStatusFilter;
 use PDO;
 
-final readonly class ProductRepository {
-    public function __construct(private PDO $pdo){
-    
-    }
+final readonly class ProductRepository
+{
+    public function __construct(private PDO $pdo) {}
 
-    public function search(string $query, int $categoryId, ProductStatusFilter $status, int $page, int $perPage): array {
+    public function search(string $query, int $categoryId, ProductStatusFilter $status, int $page, int $perPage): array
+    {
         $conditions = [];
         $params = [];
 
@@ -64,7 +64,8 @@ final readonly class ProductRepository {
         ];
     }
 
-    public function findActiveProducts(): array {
+    public function findActiveProducts(): array
+    {
         $stmt = $this->pdo->query(
             'SELECT p.id, p.name, p.current_stock, u.symbol AS unit_symbol
              FROM products p
@@ -76,7 +77,8 @@ final readonly class ProductRepository {
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
-    public function findAllForFilter(): array {
+    public function findAllForFilter(): array
+    {
         $stmt = $this->pdo->query(
             'SELECT p.id, p.name, p.is_active, u.symbol AS unit_symbol
              FROM products p
@@ -87,7 +89,8 @@ final readonly class ProductRepository {
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
-    public function findById(int $id): ?array {
+    public function findById(int $id): ?array
+    {
         $stmt = $this->pdo->prepare(
             'SELECT id, name, category_id, unit_id, description, current_stock, is_active
              FROM products WHERE id = :id LIMIT 1'
@@ -97,19 +100,22 @@ final readonly class ProductRepository {
         return is_array($row) ? $row : null;
     }
 
-    public function activeCategoryExists(int $id): bool {
+    public function activeCategoryExists(int $id): bool
+    {
         $stmt = $this->pdo->prepare('SELECT id FROM product_categories WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() !== false;
     }
 
-    public function activeUnitExists(int $id): bool {
+    public function activeUnitExists(int $id): bool
+    {
         $stmt = $this->pdo->prepare('SELECT id FROM measurement_units WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() !== false;
     }
 
-    public function create(string $name, int $categoryId, int $unitId, ?string $description, bool $isActive): int {
+    public function create(string $name, int $categoryId, int $unitId, ?string $description, bool $isActive): int
+    {
         $stmt = $this->pdo->prepare(
             'INSERT INTO products (name, category_id, unit_id, description, current_stock, is_active)
              VALUES (:name, :category_id, :unit_id, :description, 0.000, :is_active)'
@@ -125,7 +131,8 @@ final readonly class ProductRepository {
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function update(int $id, string $name, int $categoryId, int $unitId, ?string $description, bool $isActive): void {
+    public function update(int $id, string $name, int $categoryId, int $unitId, ?string $description, bool $isActive): void
+    {
         $stmt = $this->pdo->prepare(
             'UPDATE products
              SET name = :name, category_id = :category_id, unit_id = :unit_id, description = :description, is_active = :is_active

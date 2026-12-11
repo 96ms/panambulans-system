@@ -12,18 +12,18 @@ use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 
-final readonly class AdminUserController {
+final readonly class AdminUserController
+{
     public function __construct(
         private AdminUserRepository $repository,
         private AdminUserHandler $handler,
         private TemplateRenderer $renderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $editId = $request->queryInt('edit', 0);
         $editUser = $editId > 0 ? $this->repository->findById($editId) : null;
 
@@ -44,7 +44,8 @@ final readonly class AdminUserController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $errors = $this->handler->createUser(
             username: $request->bodyString('username'),
             email: $request->bodyString('email'),
@@ -75,7 +76,8 @@ final readonly class AdminUserController {
         return Response::redirect($this->url->to('/admin/users'));
     }
 
-    public function update(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function update(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $errors = $this->handler->updateUser(
             actorUserId: $user->id,
             targetUserId: $id,

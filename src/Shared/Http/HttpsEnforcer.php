@@ -8,9 +8,7 @@ use App\Shared\Config\AppConfig;
 
 final readonly class HttpsEnforcer
 {
-    public function __construct(private AppConfig $config)
-    {
-    }
+    public function __construct(private AppConfig $config) {}
 
     public function isSecureRequest(Request $request): bool
     {

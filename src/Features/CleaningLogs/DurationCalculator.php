@@ -6,14 +6,14 @@ namespace App\Features\CleaningLogs;
 
 use InvalidArgumentException;
 
-final readonly class DurationCalculator {
+final readonly class DurationCalculator
+{
     private const int MINUTES_PER_DAY = 1440;
 
-    public function __construct(private int $maxDurationMinutes) {
+    public function __construct(private int $maxDurationMinutes) {}
 
-    }
-
-    public function calculateMinutes(string $startedAt, string $endedAt, bool $endsNextDay): int {
+    public function calculateMinutes(string $startedAt, string $endedAt, bool $endsNextDay): int
+    {
         $startMinutes = $this->parseTimeToMinutes($startedAt);
         $endMinutes = $this->parseTimeToMinutes($endedAt);
 
@@ -33,13 +33,15 @@ final readonly class DurationCalculator {
         return $duration;
     }
 
-    public static function formatMinutes(int $totalMinutes): string {
+    public static function formatMinutes(int $totalMinutes): string
+    {
         $hours = intdiv($totalMinutes, 60);
         $minutes = $totalMinutes % 60;
         return sprintf('%dh %02dm', $hours, $minutes);
     }
 
-    private function parseTimeToMinutes(string $time): int {
+    private function parseTimeToMinutes(string $time): int
+    {
         if (preg_match('/^(\d{2}):(\d{2})(?::\d{2})?$/', trim($time), $matches) !== 1) {
             throw new InvalidArgumentException('Nieprawidlowy format godziny (oczekiwano HH:MM)');
         }

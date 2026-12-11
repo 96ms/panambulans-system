@@ -15,7 +15,8 @@ use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
 use DateTimeImmutable;
 
-final readonly class CleaningLogController {
+final readonly class CleaningLogController
+{
     public function __construct(
         private CleaningLogRepository $logs,
         private AmbulanceRepository $ambulances,
@@ -25,11 +26,10 @@ final readonly class CleaningLogController {
         private ErrorRenderer $errorRenderer,
         private SessionManager $session,
         private UrlGenerator $url,
-    ) {
+    ) {}
 
-    }
-
-    public function index(Request $request, AuthenticatedUser $user): Response {
+    public function index(Request $request, AuthenticatedUser $user): Response
+    {
         $page = max(1, $request->queryInt('page', 1));
         $perPage = $this->config->paginationPerPage;
         $onlyUserId = $user->isAdmin() ? null : $user->id;
@@ -51,7 +51,8 @@ final readonly class CleaningLogController {
         );
     }
 
-    public function showCreateForm(Request $request, AuthenticatedUser $user): Response {
+    public function showCreateForm(Request $request, AuthenticatedUser $user): Response
+    {
         return Response::html(
             $this->renderer->render(
                 'cleaning/form',
@@ -69,7 +70,8 @@ final readonly class CleaningLogController {
         );
     }
 
-    public function create(Request $request, AuthenticatedUser $user): Response {
+    public function create(Request $request, AuthenticatedUser $user): Response
+    {
         $input = new CleaningLogInput(
             ambulanceId: $request->bodyInt('ambulance_id'),
             workDate: $request->bodyString('work_date'),
@@ -111,7 +113,8 @@ final readonly class CleaningLogController {
         return Response::redirect($this->url->to('/cleaning'));
     }
 
-    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function showEditForm(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $log = $this->logs->findById($id);
         if ($log === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzatania', $user);
@@ -138,7 +141,8 @@ final readonly class CleaningLogController {
         );
     }
 
-    public function update(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function update(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $log = $this->logs->findById($id);
         if ($log === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania', $user);
@@ -189,7 +193,8 @@ final readonly class CleaningLogController {
         return Response::redirect($this->url->to('/cleaning'));
     }
 
-    public function audit(Request $request, AuthenticatedUser $user, int $id): Response {
+    public function audit(Request $request, AuthenticatedUser $user, int $id): Response
+    {
         $log = $this->logs->findById($id);
         if ($log === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania', $user);
@@ -212,7 +217,8 @@ final readonly class CleaningLogController {
         );
     }
 
-    private function canModify(AuthenticatedUser $user, array $log): bool {
+    private function canModify(AuthenticatedUser $user, array $log): bool
+    {
         return $user->isAdmin() || ((int) $log['user_id']) === $user->id;
     }
 }

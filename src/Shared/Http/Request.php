@@ -13,8 +13,7 @@ final readonly class Request
         public array $body,
         public array $server,
         public array $cookies,
-    ) {
-    }
+    ) {}
 
     public static function fromGlobals(string $basePath): self
     {
@@ -98,7 +97,7 @@ final readonly class Request
     public function bodyBool(string $key): bool
     {
         $val = $this->body[$key] ?? null;
-        return $val === '1' || $val === 'on' || $val === 'true' || $val === true;
+        return in_array($val, ['1', 'on', 'true', true], true);
     }
 
     public function bodyIntList(string $key): array

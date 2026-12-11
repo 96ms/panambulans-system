@@ -19,8 +19,7 @@ final readonly class UpdateIssueHandler
     public function __construct(
         private PDO $pdo,
         private AppConfig $config,
-    ) {
-    }
+    ) {}
 
     public function handle(AuthenticatedUser $actor, int $issueId, IssueInput $input): array
     {
@@ -37,7 +36,7 @@ final readonly class UpdateIssueHandler
         }
 
         $newIssuedAt = $this->parseDateTime($input->issuedAtRaw);
-        if ($newIssuedAt === null) {
+        if (!$newIssuedAt instanceof \DateTimeImmutable) {
             $errors[] = 'Podaj poprawną datę i godzinę';
         }
 
@@ -45,7 +44,7 @@ final readonly class UpdateIssueHandler
             $errors[] = sprintf('Powód zmiany może mieć maks %d znaków', $this->config->shortTextMaxLength);
         }
 
-        if ($errors !== [] || $newQuantity === null || $newIssuedAt === null) {
+        if ($errors !== [] || !$newQuantity instanceof \App\Shared\Value\Quantity || !$newIssuedAt instanceof \DateTimeImmutable) {
             return $errors;
         }
 
