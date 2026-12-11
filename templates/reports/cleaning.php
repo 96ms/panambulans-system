@@ -25,7 +25,7 @@
     <p>
         Eksport:
         <a href="<?= $e($url($queryBase . '&export=csv')) ?>">Pobierz .csv</a> |
-        <a href="<?= $e($url($queryBase . '&export=pdf')) ?>">Pobierz .dpf</a>
+        <a href="<?= $e($url($queryBase . '&export=pdf')) ?>">Pobierz .pdf</a>
     </p>
 
     <h3>Podsumowanie wedlug pracownika i ambulansu</h3>
