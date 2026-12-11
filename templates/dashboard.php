@@ -11,6 +11,7 @@
         <?php if ($user->isAdmin() || $user->isCleaner()): ?>
             <li><a href="<?= $e($url('/cleaning/create')) ?>">Wypełnij kartę sprzątania ambulansu</a></li>
             <li><a href="<?= $e($url('/cleaning')) ?>">Lista kart sprzątania</a></li>
+            <li><a href="<?= $e($url('/reports')) ?>">Raporty i eksport CSV/PDF</a></li>
         <?php endif; ?>
         <?php if ($user->isAdmin()): ?>
             <li><a href="<?= $e($url('/admin/users')) ?>">Zarzadzaj użytkownikami</a></li>

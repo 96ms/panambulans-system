@@ -8,6 +8,7 @@ use App\Features\AdminUsers\AdminRoutes;
 use App\Features\Auth\AuthRoutes;
 use App\Features\CleaningLogs\CleaningRoutes;
 use App\Features\Products\InventoryRoutes;
+use App\Features\Reports\ReportRoutes;
 use App\Features\StockIssues\IssueRoutes;
 use FastRoute\Dispatcher;
 use FastRoute\RouteCollector;
@@ -21,6 +22,7 @@ final class RouterFactory {
             InventoryRoutes::register($r, $ctx);
             IssueRoutes::register($r, $ctx);
             CleaningRoutes::register($r, $ctx);
+            ReportRoutes::register($r, $ctx);
         });
     }
 }

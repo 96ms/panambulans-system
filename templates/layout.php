@@ -21,6 +21,7 @@
                     <?php if ($currentUser->isAdmin() || $currentUser->isStorekeeper()): ?>
                         <li><a href="<?= $e($url('/receipts')) ?>">Przyjecia magazynowe</a></li>
                         <li><a href="<?= $e($url('/inventory/history')) ?>">Historia magazynu</a></li>
+                        <li><a href="<?= $e($url('/reports')) ?>">Raporty</a></li>
                     <?php endif; ?>
                     <?php if ($currentUser->isAdmin() || $currentUser->isCleaner()): ?>
                         <li><a href="<?= $e($url('/cleaning')) ?>">Karty sprzątania</a></li>
