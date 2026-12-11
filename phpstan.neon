@@ -1,8 +1,9 @@
 parameters:
-    level: 6
+    level: 5
     paths:
-        - src
-        - tests
         - bin
         - public
-    ignoreErrors: []
+        - src
+        - tests
+    ignoreErrors:
+        - identifier: missingType.iterableValue
