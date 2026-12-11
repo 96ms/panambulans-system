@@ -34,25 +34,33 @@ final class SessionManager {
             @mkdir($this->config->sessionsPath, 0750, true);
         }
 
-        session_save_path($this->config->sessionsPath);
-        session_name($this->config->sessionName);
+        if (!headers_sent()) {
+            session_save_path($this->config->sessionsPath);
+            session_name($this->config->sessionName);
 
-        $isSecure = $this->config->requireHttps || $this->httpsEnforcer->isSecureRequest($request);
+            $isSecure = $this->config->requireHttps || $this->httpsEnforcer->isSecureRequest($request);
 
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => $this->config->basePath === '' ? '/' : $this->config->basePath,
-            'domain' => '',
-            'secure' => $isSecure,
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
+            session_set_cookie_params([
+                'lifetime' => 0,
+                'path' => $this->config->basePath === '' ? '/' : $this->config->basePath,
+                'domain' => '',
+                'secure' => $isSecure,
+                'httponly' => true,
+                'samesite' => 'Strict',
+            ]);
 
-        ini_set('session.use_strict_mode', '1');
-        ini_set('session.use_only_cookies', '1');
-        ini_set('session.gc_maxlifetime', (string) max(1800, $this->config->sessionIdleTimeoutSeconds));
+            ini_set('session.use_strict_mode', '1');
+            ini_set('session.use_only_cookies', '1');
+            ini_set('session.gc_maxlifetime', (string) max(1800, $this->config->sessionIdleTimeoutSeconds));
 
-        session_start();
+            session_start();
+            $this->started = true;
+            return;
+        }
+
+        if (!isset($_SESSION)) {
+            $_SESSION = [];
+        }
         $this->started = true;
     }
 
