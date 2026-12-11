@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Features\Products;
+namespace App\Features\InventoryHistory;
 
 use App\App\AppContext;
 use App\App\RouteDefinition;
 use App\Features\AdminDictionaries\DictionaryRepository;
-use App\Features\InventoryHistory\InventoryHistoryController;
-use App\Features\InventoryHistory\InventoryHistoryRepository;
+use App\Features\Products\ProductController;
+use App\Features\Products\ProductRepository;
 use App\Features\StockReceipts\ReceiptController;
 use App\Features\StockReceipts\ReceiptHandler;
 use App\Features\StockReceipts\ReceiptRepository;

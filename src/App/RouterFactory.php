@@ -7,7 +7,7 @@ namespace App\App;
 use App\Features\AdminUsers\AdminRoutes;
 use App\Features\Auth\AuthRoutes;
 use App\Features\CleaningLogs\CleaningRoutes;
-use App\Features\Products\InventoryRoutes;
+use App\Features\InventoryHistory\InventoryRoutes;
 use App\Features\Reports\ReportRoutes;
 use App\Features\StockIssues\IssueRoutes;
 use FastRoute\Dispatcher;
