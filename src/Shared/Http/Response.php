@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Http;
 
+use App\Shared\Value\Cast;
+
 final readonly class Response
 {
     public function __construct(
@@ -57,7 +59,7 @@ final readonly class Response
     {
         http_response_code($this->statusCode);
         foreach ($this->headers as $name => $value) {
-            header(sprintf('%s: %s', $name, (string) $value), true);
+            header(sprintf('%s: %s', (string) $name, Cast::string($value)), true);
         }
         echo $this->body;
     }

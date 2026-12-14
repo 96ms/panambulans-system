@@ -10,6 +10,7 @@ use App\Shared\Database\ConnectionFactory;
 use App\Shared\Security\HibpClient;
 use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
+use App\Shared\Value\Cast;
 use Dotenv\Dotenv;
 
 if (PHP_SAPI !== 'cli') {
@@ -23,7 +24,13 @@ if (is_file($rootPath . '/.env')) {
     Dotenv::createImmutable($rootPath)->load();
 }
 
-$config = AppConfig::fromArray($rootPath, require $rootPath . '/config/app.php');
+$rawConfig = require $rootPath . '/config/app.php';
+if (!is_array($rawConfig)) {
+    fwrite(STDERR, "Invalid configuration.\n");
+    exit(1);
+}
+
+$config = AppConfig::fromArray($rootPath, $rawConfig);
 $pdo = (new ConnectionFactory($config))->create();
 
 $username = $argv[1] ?? '';
@@ -32,7 +39,7 @@ $fullName = $argv[3] ?? '';
 $password = $argv[4] ?? '';
 
 if ($username === '' || $email === '' || $fullName === '' || $password === '') {
-    fwrite(STDERR, "[!] » Uzycie: php bin/create-admin.php <username> <email> \"<full_name>\" \"<password>\"\n");
+    fwrite(STDERR, "Uzycie: php bin/create-admin.php <username> <email> \"<full_name>\" \"<password>\"\n");
     exit(1);
 }
 
@@ -46,9 +53,9 @@ $handler = new AdminUserHandler(
 $errors = $handler->createUser($username, $email, $fullName, UserRole::Admin->value, $password, false);
 if ($errors !== []) {
     foreach ($errors as $error) {
-        fwrite(STDERR, "Error: {$error}\n");
+        fwrite(STDERR, 'Error: ' . Cast::string($error) . "\n");
     }
     exit(1);
 }
 
-fwrite(STDOUT, "[!] Konto admina stworzone pomyslnie sir\n");
+fwrite(STDOUT, "Konto administratora utworzone pomyslnie.\n");

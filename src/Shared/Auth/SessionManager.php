@@ -119,10 +119,11 @@ final class SessionManager
     {
         $_SESSION = [];
 
-        if (ini_get('session.use_cookies')) {
+        $sessionName = session_name();
+        if (ini_get('session.use_cookies') !== false && $sessionName !== false && $sessionName !== '') {
             $params = session_get_cookie_params();
             setcookie(
-                session_name(),
+                $sessionName,
                 '',
                 [
                     'expires' => time() - 42000,

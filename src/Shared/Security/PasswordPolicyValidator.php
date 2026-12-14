@@ -7,6 +7,7 @@ namespace App\Shared\Security;
 use App\Shared\Config\AppConfig;
 use App\Shared\Config\PasswordHashAlgorithm;
 use App\Shared\Config\PwnedCheckMode;
+use App\Shared\Value\Cast;
 
 final readonly class PasswordPolicyValidator
 {
@@ -37,7 +38,7 @@ final readonly class PasswordPolicyValidator
 
         $lowerPassword = mb_strtolower($password, 'UTF-8');
         foreach ($forbiddenFragments as $fragment) {
-            $clean = mb_strtolower(trim((string) $fragment), 'UTF-8');
+            $clean = mb_strtolower(trim(Cast::string($fragment)), 'UTF-8');
             if (mb_strlen($clean, 'UTF-8') >= $this->config->passwordFragmentMinLength && str_contains($lowerPassword, $clean)) {
                 $errors[] = 'Hasło nie może zawierać Twojego loginu, adresu e-mail ani imienia/nazwiska.';
                 break;

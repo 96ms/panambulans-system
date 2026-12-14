@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\App;
 
 use App\Shared\Auth\AuthenticatedUser;
+use App\Shared\Config\UserRole;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use FastRoute\Dispatcher;
@@ -86,7 +87,14 @@ final readonly class Application
                     return Response::redirect($this->ctx->url->to('/account/password'));
                 }
 
-                if (!$currentUser->hasRole(...$definition->allowedRoles)) {
+                $hasAllowedRole = false;
+                foreach ($definition->allowedRoles as $role) {
+                    if ($role instanceof UserRole && $currentUser->hasRole($role)) {
+                        $hasAllowedRole = true;
+                        break;
+                    }
+                }
+                if (!$hasAllowedRole) {
                     return $this->ctx->errorRenderer->render(403, 'Nie masz uprawnień do wykonania tej operacji.', $currentUser);
                 }
 

@@ -6,7 +6,6 @@ namespace App\Shared\Security;
 
 use App\Shared\Config\AppConfig;
 use App\Shared\Config\PasswordHashAlgorithm;
-use RuntimeException;
 
 final readonly class PasswordHasher
 {
@@ -17,12 +16,7 @@ final readonly class PasswordHasher
 
     public function hash(string $plainPassword): string
     {
-        $hash = password_hash($plainPassword, $this->algorithmConstant(), $this->algorithmOptions());
-        if ($hash === '') {
-            throw new RuntimeException('Password hashing failed.');
-        }
-
-        return $hash;
+        return password_hash($plainPassword, $this->algorithmConstant(), $this->algorithmOptions());
     }
 
     public function verify(string $plainPassword, string $hash): bool
@@ -30,14 +24,14 @@ final readonly class PasswordHasher
         return password_verify($plainPassword, $hash);
     }
 
-    public function verifyDummy(string $plainPassword): void
+    public function verifyDummy(string $plainPassword): bool
     {
         $dummy = match ($this->config->passwordAlgo) {
             PasswordHashAlgorithm::Argon2id => self::DUMMY_ARGON2ID_HASH,
             PasswordHashAlgorithm::Bcrypt => self::DUMMY_BCRYPT_HASH,
         };
 
-        password_verify($plainPassword, $dummy);
+        return password_verify($plainPassword, $dummy);
     }
 
     public function needsRehash(string $hash): bool
