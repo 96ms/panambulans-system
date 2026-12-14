@@ -1,6 +1,6 @@
 <section>
-    <h2>Raport dla ambulansów i porownanie pojazdów</h2>
-    <p>Wartości oznaczają ilość przekazaną (wydano do ambulansu), a nie faktyczne zuzycie</p>
+    <h2>Raport dla ambulansów i porównanie pojazdów</h2>
+    <p>Wartości oznaczają ilość przekazaną (wydano do ambulansu), a nie faktyczne zużycie.</p>
     <form method="get" action="<?= $e($url('/reports/ambulances')) ?>">
         <label for="date_from">Od:</label>
         <input id="date_from" name="date_from" type="date" value="<?= $e($dateFrom) ?>">
@@ -33,21 +33,21 @@
         <tr>
             <th>Produkt</th>
             <th>Jednostka</th>
-            <?php foreach ($matrix['ambulances'] as $ambCode): ?>
+            <?php foreach ($matrix->ambulances as $ambCode): ?>
                 <th><?= $e($ambCode) ?> (wydano)</th>
             <?php endforeach; ?>
-            <th>Razem wydano do ambulansow</th>
+            <th>Razem wydano do ambulansów</th>
         </tr>
         </thead>
         <tbody>
-        <?php foreach ($matrix['rows'] as $row): ?>
+        <?php foreach ($matrix->rows as $row): ?>
             <tr>
-                <td><?= $e($row['product_name']) ?></td>
-                <td><?= $e($row['unit_symbol']) ?></td>
-                <?php foreach ($matrix['ambulances'] as $ambCode): ?>
-                    <td><?= $e(\App\Shared\Value\Quantity::fromMilliUnits($row['by_ambulance'][$ambCode] ?? 0)->toDisplayString()) ?></td>
+                <td><?= $e($row->productName) ?></td>
+                <td><?= $e($row->unitSymbol) ?></td>
+                <?php foreach ($matrix->ambulances as $ambCode): ?>
+                    <td><?= $e(\App\Shared\Value\Quantity::fromMilliUnits((int) ($row->byAmbulance[$ambCode] ?? 0))->toDisplayString()) ?></td>
                 <?php endforeach; ?>
-                <td><strong><?= $e(\App\Shared\Value\Quantity::fromMilliUnits($row['total_milli'])->toDisplayString()) ?></strong></td>
+                <td><strong><?= $e(\App\Shared\Value\Quantity::fromMilliUnits($row->totalMilli)->toDisplayString()) ?></strong></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

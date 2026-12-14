@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Reports;
 
+use App\Shared\Value\Cast;
 use DateTimeImmutable;
 use PDO;
 
@@ -48,7 +49,7 @@ final readonly class ReportRepository
         if ($ambulanceIds !== []) {
             $placeholders = [];
             foreach ($ambulanceIds as $idx => $id) {
-                $key = 'amb_' . $idx;
+                $key = 'amb_' . (string) $idx;
                 $placeholders[] = ':' . $key;
                 $params[$key] = $id;
             }
@@ -81,11 +82,11 @@ final readonly class ReportRepository
         int $page,
         int $perPage,
     ): array {
-        [$where, $params] = $this->buildIssuesFilter($dateFrom, $dateTo, $productId, $ambulanceId, $userId);
+        $filter = $this->buildIssuesFilter($dateFrom, $dateTo, $productId, $ambulanceId, $userId);
 
-        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM stock_issues i WHERE {$where}");
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
+        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM stock_issues i WHERE {$filter->where}");
+        $countStmt->execute($filter->params);
+        $total = Cast::int($countStmt->fetchColumn());
 
         $offset = max(0, ($page - 1) * $perPage);
         $stmt = $this->pdo->prepare(
@@ -96,12 +97,12 @@ final readonly class ReportRepository
              INNER JOIN products p ON p.id = i.product_id
              INNER JOIN measurement_units u ON u.id = p.unit_id
              INNER JOIN users usr ON usr.id = i.user_id
-             WHERE {$where}
+             WHERE {$filter->where}
              ORDER BY i.issued_at DESC, i.id DESC
              LIMIT :limit OFFSET :offset"
         );
-        foreach ($params as $key => $val) {
-            $stmt->bindValue(':' . $key, $val);
+        foreach ($filter->params as $key => $val) {
+            $stmt->bindValue(':' . (string) $key, $val);
         }
         $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -118,7 +119,7 @@ final readonly class ReportRepository
         int $userId,
         int $maxRows,
     ): array {
-        [$where, $params] = $this->buildIssuesFilter($dateFrom, $dateTo, $productId, $ambulanceId, $userId);
+        $filter = $this->buildIssuesFilter($dateFrom, $dateTo, $productId, $ambulanceId, $userId);
 
         $stmt = $this->pdo->prepare(
             "SELECT i.id, i.issued_at, i.quantity, a.code AS ambulance_code,
@@ -128,12 +129,12 @@ final readonly class ReportRepository
              INNER JOIN products p ON p.id = i.product_id
              INNER JOIN measurement_units u ON u.id = p.unit_id
              INNER JOIN users usr ON usr.id = i.user_id
-             WHERE {$where}
+             WHERE {$filter->where}
              ORDER BY i.issued_at DESC, i.id DESC
              LIMIT :limit"
         );
-        foreach ($params as $key => $val) {
-            $stmt->bindValue(':' . $key, $val);
+        foreach ($filter->params as $key => $val) {
+            $stmt->bindValue(':' . (string) $key, $val);
         }
         $stmt->bindValue(':limit', $maxRows + 1, PDO::PARAM_INT);
         $stmt->execute();
@@ -143,7 +144,7 @@ final readonly class ReportRepository
 
     public function cleaningSummary(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array
     {
-        [$where, $params] = $this->buildCleaningFilter($dateFrom, $dateTo, $ambulanceId, $userId);
+        $filter = $this->buildCleaningFilter($dateFrom, $dateTo, $ambulanceId, $userId);
 
         $stmt = $this->pdo->prepare(
             "SELECT u.full_name AS user_name, a.code AS ambulance_code,
@@ -151,11 +152,11 @@ final readonly class ReportRepository
              FROM cleaning_logs l
              INNER JOIN users u ON u.id = l.user_id
              INNER JOIN ambulances a ON a.id = l.ambulance_id
-             WHERE {$where}
+             WHERE {$filter->where}
              GROUP BY u.id, u.full_name, a.id, a.code
              ORDER BY u.full_name ASC, a.code ASC"
         );
-        $stmt->execute($params);
+        $stmt->execute($filter->params);
         return $stmt->fetchAll();
     }
 
@@ -167,11 +168,11 @@ final readonly class ReportRepository
         int $page,
         int $perPage,
     ): array {
-        [$where, $params] = $this->buildCleaningFilter($dateFrom, $dateTo, $ambulanceId, $userId);
+        $filter = $this->buildCleaningFilter($dateFrom, $dateTo, $ambulanceId, $userId);
 
-        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM cleaning_logs l WHERE {$where}");
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
+        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM cleaning_logs l WHERE {$filter->where}");
+        $countStmt->execute($filter->params);
+        $total = Cast::int($countStmt->fetchColumn());
 
         $offset = max(0, ($page - 1) * $perPage);
         $stmt = $this->pdo->prepare(
@@ -180,12 +181,12 @@ final readonly class ReportRepository
              FROM cleaning_logs l
              INNER JOIN ambulances a ON a.id = l.ambulance_id
              INNER JOIN users u ON u.id = l.user_id
-             WHERE {$where}
+             WHERE {$filter->where}
              ORDER BY l.work_date DESC, l.started_at DESC, l.id DESC
              LIMIT :limit OFFSET :offset"
         );
-        foreach ($params as $key => $val) {
-            $stmt->bindValue(':' . $key, $val);
+        foreach ($filter->params as $key => $val) {
+            $stmt->bindValue(':' . (string) $key, $val);
         }
         $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -194,7 +195,7 @@ final readonly class ReportRepository
         return ['items' => $stmt->fetchAll(), 'total' => $total];
     }
 
-    private function buildIssuesFilter(string $dateFrom, string $dateTo, int $productId, int $ambulanceId, int $userId): array
+    private function buildIssuesFilter(string $dateFrom, string $dateTo, int $productId, int $ambulanceId, int $userId): SqlFilter
     {
         $conditions = ['i.is_cancelled = 0', 'i.issued_at >= :date_from', 'i.issued_at <= :date_to'];
         $params = ['date_from' => $dateFrom . ' 00:00:00', 'date_to' => $dateTo . ' 23:59:59'];
@@ -212,10 +213,10 @@ final readonly class ReportRepository
             $params['user_id'] = $userId;
         }
 
-        return [implode(' AND ', $conditions), $params];
+        return new SqlFilter(implode(' AND ', $conditions), $params);
     }
 
-    private function buildCleaningFilter(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): array
+    private function buildCleaningFilter(string $dateFrom, string $dateTo, int $ambulanceId, int $userId): SqlFilter
     {
         $conditions = ['l.work_date >= :date_from', 'l.work_date <= :date_to'];
         $params = ['date_from' => $dateFrom, 'date_to' => $dateTo];
@@ -229,6 +230,6 @@ final readonly class ReportRepository
             $params['user_id'] = $userId;
         }
 
-        return [implode(' AND ', $conditions), $params];
+        return new SqlFilter(implode(' AND ', $conditions), $params);
     }
 }

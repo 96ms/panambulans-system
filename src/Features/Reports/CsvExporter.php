@@ -7,6 +7,7 @@ namespace App\Features\Reports;
 use App\Shared\Config\AppConfig;
 use App\Shared\Http\ExportLimitExceededException;
 use App\Shared\Http\Response;
+use App\Shared\Value\Cast;
 use RuntimeException;
 
 final readonly class CsvExporter
@@ -27,8 +28,9 @@ final readonly class CsvExporter
             throw new RuntimeException('Cannot allocate temporary stream for CSV.');
         }
 
+        $safeHeaders = array_map(static fn(mixed $h): string => Cast::string($h), $headers);
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, $headers, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
+        fputcsv($handle, $safeHeaders, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
         foreach ($rows as $row) {
             $safeRow = array_map($this->sanitizeCell(...), is_array($row) ? $row : []);
             fputcsv($handle, $safeRow, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
@@ -47,7 +49,7 @@ final readonly class CsvExporter
 
     private function sanitizeCell(mixed $cell): string
     {
-        $str = is_scalar($cell) ? (string) $cell : '';
+        $str = Cast::string($cell);
         if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
             return "'" . $str;
         }

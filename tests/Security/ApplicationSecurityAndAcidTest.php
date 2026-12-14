@@ -14,6 +14,7 @@ use App\Features\StockReceipts\ReceiptInput;
 use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\UserRole;
 use App\Shared\Http\Request;
+use App\Shared\Value\Cast;
 use PDO;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -64,8 +65,11 @@ final class ApplicationSecurityAndAcidTest extends TestCase
         $userIds = [];
         $ambulanceId = 0;
         $productId = 0;
-        $categoryId = (int) $pdo->query('SELECT id FROM product_categories ORDER BY id ASC LIMIT 1')->fetchColumn();
-        $unitId = (int) $pdo->query('SELECT id FROM measurement_units ORDER BY id ASC LIMIT 1')->fetchColumn();
+
+        $catStmt = $pdo->query('SELECT id FROM product_categories ORDER BY id ASC LIMIT 1');
+        $unitStmt = $pdo->query('SELECT id FROM measurement_units ORDER BY id ASC LIMIT 1');
+        $categoryId = $catStmt !== false ? Cast::int($catStmt->fetchColumn()) : 0;
+        $unitId = $unitStmt !== false ? Cast::int($unitStmt->fetchColumn()) : 0;
 
         if ($categoryId <= 0 || $unitId <= 0) {
             self::markTestSkipped('Database must be seeded with database/seed.sql first.');
@@ -109,7 +113,9 @@ final class ApplicationSecurityAndAcidTest extends TestCase
 
             self::assertSame([], $createIssue->handle($cleaner, new IssueInput($ambulanceId, $productId, '4', '2026-01-10T11:05')));
 
-            $issueId = (int) $pdo->query('SELECT id FROM stock_issues WHERE product_id = ' . $productId . ' ORDER BY id DESC LIMIT 1')->fetchColumn();
+            $issueStmt = $pdo->prepare('SELECT id FROM stock_issues WHERE product_id = :pid ORDER BY id DESC LIMIT 1');
+            $issueStmt->execute(['pid' => $productId]);
+            $issueId = Cast::int($issueStmt->fetchColumn());
             $updateIssue = new UpdateIssueHandler($pdo, $config);
 
             $idorAttempt = $updateIssue->handle($idorUser, $issueId, new IssueInput($ambulanceId, $productId, '2', '2026-01-10T11:05', 'idor'));

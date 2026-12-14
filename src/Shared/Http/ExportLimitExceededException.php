@@ -6,6 +6,4 @@ namespace App\Shared\Http;
 
 use RuntimeException;
 
-final class ExportLimitExceededException extends RuntimeException
-{
-}
+final class ExportLimitExceededException extends RuntimeException {}

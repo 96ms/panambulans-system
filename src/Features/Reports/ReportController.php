@@ -15,6 +15,7 @@ use App\Shared\Http\ExportLimitExceededException;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
+use App\Shared\Value\Cast;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
 
@@ -47,12 +48,15 @@ final readonly class ReportController
 
         if ($format === 'csv' || $format === 'pdf') {
             $exportRows = array_map(
-                static fn(array $r): array => [
-                    (string) $r['product_name'],
-                    (string) $r['category_name'],
-                    Quantity::fromDatabaseValue((string) $r['total_issued'])->toDisplayString(),
-                    (string) $r['unit_symbol'],
-                ],
+                static function (mixed $raw): array {
+                    $r = Cast::row($raw);
+                    return [
+                        Cast::string($r['product_name'] ?? ''),
+                        Cast::string($r['category_name'] ?? ''),
+                        Quantity::fromDatabaseValue(Cast::string($r['total_issued'] ?? '0'))->toDisplayString(),
+                        Cast::string($r['unit_symbol'] ?? ''),
+                    ];
+                },
                 $rows
             );
             return $this->exportSafely(
@@ -79,28 +83,32 @@ final readonly class ReportController
 
     public function ambulances(Request $request, AuthenticatedUser $user): Response
     {
-        [$dateFrom, $dateTo] = $this->dateRange($request);
+        $range = $this->dateRange($request);
         $selectedIds = $request->queryIntList('ambulance_ids');
-        $matrix = $this->buildComparisonMatrix($this->reports->ambulanceComparison($dateFrom, $dateTo, $selectedIds));
+        $matrix = $this->buildComparisonMatrix($this->reports->ambulanceComparison($range->from, $range->to, $selectedIds));
         $format = $request->queryString('export');
 
         if ($format === 'csv' || $format === 'pdf') {
-            $headers = array_merge(['Produkt', 'Jednostka'], $matrix['ambulances'], ['Razem wydano do ambulansów']);
+            $headers = array_merge(['Produkt', 'Jednostka'], $matrix->ambulances, ['Razem wydano do ambulansów']);
             $exportRows = [];
-            foreach ($matrix['rows'] as $row) {
-                $line = [$row['product_name'], $row['unit_symbol']];
-                foreach ($matrix['ambulances'] as $ambCode) {
-                    $line[] = Quantity::fromMilliUnits($row['by_ambulance'][$ambCode] ?? 0)->toDisplayString();
+            foreach ($matrix->rows as $row) {
+                if (!$row instanceof ComparisonMatrixRow) {
+                    continue;
                 }
-                $line[] = Quantity::fromMilliUnits($row['total_milli'])->toDisplayString();
+                $line = [$row->productName, $row->unitSymbol];
+                foreach ($matrix->ambulances as $ambCode) {
+                    $ambKey = Cast::string($ambCode);
+                    $line[] = Quantity::fromMilliUnits(Cast::int($row->byAmbulance[$ambKey] ?? 0))->toDisplayString();
+                }
+                $line[] = Quantity::fromMilliUnits($row->totalMilli)->toDisplayString();
                 $exportRows[] = $line;
             }
 
             return $this->exportSafely(
                 $format,
-                sprintf('porownanie_ambulansow_%s_%s', $dateFrom, $dateTo),
+                sprintf('porownanie_ambulansow_%s_%s', $range->from, $range->to),
                 'Raport wydań do ambulansów i porównanie pojazdów',
-                sprintf('Okres: od %s do %s', $dateFrom, $dateTo),
+                sprintf('Okres: od %s do %s', $range->from, $range->to),
                 $headers,
                 $exportRows,
                 $this->config->issueReportDisclaimer,
@@ -111,7 +119,7 @@ final readonly class ReportController
         return Response::html(
             $this->renderer->render(
                 'reports/ambulances',
-                ['dateFrom' => $dateFrom, 'dateTo' => $dateTo, 'selectedIds' => $selectedIds, 'allAmbulances' => $this->ambulances->findAll(), 'matrix' => $matrix],
+                ['dateFrom' => $range->from, 'dateTo' => $range->to, 'selectedIds' => $selectedIds, 'allAmbulances' => $this->ambulances->findAll(), 'matrix' => $matrix],
                 currentUser: $user,
                 pageTitle: 'Raport ambulansów',
             )
@@ -120,7 +128,7 @@ final readonly class ReportController
 
     public function issues(Request $request, AuthenticatedUser $user): Response
     {
-        [$dateFrom, $dateTo] = $this->dateRange($request);
+        $range = $this->dateRange($request);
         $productId = $request->queryInt('product_id', 0);
         $ambulanceId = $request->queryInt('ambulance_id', 0);
         $userId = $request->queryInt('user_id', 0);
@@ -128,25 +136,28 @@ final readonly class ReportController
 
         if ($format === 'csv' || $format === 'pdf') {
             $limit = $format === 'csv' ? $this->config->exportMaxCsvRows : $this->config->exportMaxPdfRows;
-            $rows = $this->reports->detailedIssuesForExport($dateFrom, $dateTo, $productId, $ambulanceId, $userId, $limit);
+            $rows = $this->reports->detailedIssuesForExport($range->from, $range->to, $productId, $ambulanceId, $userId, $limit);
             $exportRows = array_map(
-                static fn(array $r): array => [
-                    '#' . (int) $r['id'],
-                    (string) $r['issued_at'],
-                    (string) $r['ambulance_code'],
-                    (string) $r['product_name'],
-                    Quantity::fromDatabaseValue((string) $r['quantity'])->toDisplayString(),
-                    (string) $r['unit_symbol'],
-                    (string) $r['user_name'],
-                ],
+                static function (mixed $raw): array {
+                    $r = Cast::row($raw);
+                    return [
+                        '#' . Cast::int($r['id'] ?? 0),
+                        Cast::string($r['issued_at'] ?? ''),
+                        Cast::string($r['ambulance_code'] ?? ''),
+                        Cast::string($r['product_name'] ?? ''),
+                        Quantity::fromDatabaseValue(Cast::string($r['quantity'] ?? '0'))->toDisplayString(),
+                        Cast::string($r['unit_symbol'] ?? ''),
+                        Cast::string($r['user_name'] ?? ''),
+                    ];
+                },
                 $rows
             );
 
             return $this->exportSafely(
                 $format,
-                sprintf('szczegolowe_wydania_%s_%s', $dateFrom, $dateTo),
+                sprintf('szczegolowe_wydania_%s_%s', $range->from, $range->to),
                 'Szczegółowy wykaz wydań do ambulansów',
-                sprintf('Okres: od %s do %s', $dateFrom, $dateTo),
+                sprintf('Okres: od %s do %s', $range->from, $range->to),
                 ['ID', 'Data i godzina', 'Ambulans', 'Produkt', 'Wydano do ambulansu', 'Jednostka', 'Pracownik'],
                 $exportRows,
                 $this->config->issueReportDisclaimer,
@@ -156,14 +167,14 @@ final readonly class ReportController
 
         $page = max(1, $request->queryInt('page', 1));
         $perPage = $this->config->paginationPerPage;
-        $list = $this->reports->detailedIssuesPaginated($dateFrom, $dateTo, $productId, $ambulanceId, $userId, $page, $perPage);
+        $list = $this->reports->detailedIssuesPaginated($range->from, $range->to, $productId, $ambulanceId, $userId, $page, $perPage);
 
         return Response::html(
             $this->renderer->render(
                 'reports/issues',
                 [
-                    'dateFrom' => $dateFrom,
-                    'dateTo' => $dateTo,
+                    'dateFrom' => $range->from,
+                    'dateTo' => $range->to,
                     'productId' => $productId,
                     'ambulanceId' => $ambulanceId,
                     'userId' => $userId,
@@ -172,7 +183,7 @@ final readonly class ReportController
                     'users' => $this->users->findAll(),
                     'rows' => $list['items'],
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                 ],
                 currentUser: $user,
                 pageTitle: 'Szczegółowy raport wydań',
@@ -182,29 +193,33 @@ final readonly class ReportController
 
     public function cleaning(Request $request, AuthenticatedUser $user): Response
     {
-        [$dateFrom, $dateTo] = $this->dateRange($request);
+        $range = $this->dateRange($request);
         $ambulanceId = $request->queryInt('ambulance_id', 0);
         $userId = $request->queryInt('user_id', 0);
-        $summary = $this->reports->cleaningSummary($dateFrom, $dateTo, $ambulanceId, $userId);
+        $summary = $this->reports->cleaningSummary($range->from, $range->to, $ambulanceId, $userId);
         $format = $request->queryString('export');
 
         if ($format === 'csv' || $format === 'pdf') {
             $exportRows = array_map(
-                static fn(array $r): array => [
-                    (string) $r['user_name'],
-                    (string) $r['ambulance_code'],
-                    (string) $r['cleaning_count'],
-                    DurationCalculator::formatMinutes((int) $r['total_minutes']),
-                    (string) $r['total_minutes'],
-                ],
+                static function (mixed $raw): array {
+                    $r = Cast::row($raw);
+                    $totalMinutes = Cast::int($r['total_minutes'] ?? 0);
+                    return [
+                        Cast::string($r['user_name'] ?? ''),
+                        Cast::string($r['ambulance_code'] ?? ''),
+                        Cast::string($r['cleaning_count'] ?? '0'),
+                        DurationCalculator::formatMinutes($totalMinutes),
+                        (string) $totalMinutes,
+                    ];
+                },
                 $summary
             );
 
             return $this->exportSafely(
                 $format,
-                sprintf('raport_sprzatan_%s_%s', $dateFrom, $dateTo),
+                sprintf('raport_sprzatan_%s_%s', $range->from, $range->to),
                 'Raport kart sprzątania i ewidencji czasu pracy',
-                sprintf('Okres: od %s do %s', $dateFrom, $dateTo),
+                sprintf('Okres: od %s do %s', $range->from, $range->to),
                 ['Pracownik', 'Ambulans', 'Liczba sprzątań', 'Łączny czas', 'Łącznie (minuty)'],
                 $exportRows,
                 $this->config->cleaningReportDisclaimer,
@@ -214,14 +229,14 @@ final readonly class ReportController
 
         $page = max(1, $request->queryInt('page', 1));
         $perPage = $this->config->paginationPerPage;
-        $details = $this->reports->cleaningDetailsPaginated($dateFrom, $dateTo, $ambulanceId, $userId, $page, $perPage);
+        $details = $this->reports->cleaningDetailsPaginated($range->from, $range->to, $ambulanceId, $userId, $page, $perPage);
 
         return Response::html(
             $this->renderer->render(
                 'reports/cleaning',
                 [
-                    'dateFrom' => $dateFrom,
-                    'dateTo' => $dateTo,
+                    'dateFrom' => $range->from,
+                    'dateTo' => $range->to,
                     'ambulanceId' => $ambulanceId,
                     'userId' => $userId,
                     'ambulances' => $this->ambulances->findAll(),
@@ -229,7 +244,7 @@ final readonly class ReportController
                     'summary' => $summary,
                     'details' => $details['items'],
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($details['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($details['total']) / $perPage)),
                 ],
                 currentUser: $user,
                 pageTitle: 'Raport kart sprzątania',
@@ -256,7 +271,7 @@ final readonly class ReportController
         }
     }
 
-    private function dateRange(Request $request): array
+    private function dateRange(Request $request): DateRange
     {
         $now = new DateTimeImmutable('now');
         $defaultFrom = $now->modify('first day of this month')->format('Y-m-d');
@@ -268,7 +283,7 @@ final readonly class ReportController
             $from = $to;
         }
 
-        return [$from, $to];
+        return new DateRange($from, $to);
     }
 
     private function parseDateOrDefault(string $raw, string $default): string
@@ -281,20 +296,21 @@ final readonly class ReportController
         return ($parsed !== false && $parsed->format('Y-m-d') === $raw) ? $raw : $default;
     }
 
-    private function buildComparisonMatrix(array $rawRows): array
+    private function buildComparisonMatrix(array $rawRows): ComparisonMatrix
     {
         $ambulanceCodes = [];
         $products = [];
 
-        foreach ($rawRows as $row) {
-            $ambCode = (string) $row['ambulance_code'];
-            $prodId = (int) $row['product_id'];
-            $milli = Quantity::fromDatabaseValue((string) $row['total_issued'])->milliUnits();
+        foreach ($rawRows as $raw) {
+            $row = Cast::row($raw);
+            $ambCode = Cast::string($row['ambulance_code'] ?? '');
+            $prodId = Cast::int($row['product_id'] ?? 0);
+            $milli = Quantity::fromDatabaseValue(Cast::string($row['total_issued'] ?? '0'))->milliUnits();
 
             $ambulanceCodes[$ambCode] = $ambCode;
             $products[$prodId] ??= [
-                'product_name' => (string) $row['product_name'],
-                'unit_symbol' => (string) $row['unit_symbol'],
+                'product_name' => Cast::string($row['product_name'] ?? ''),
+                'unit_symbol' => Cast::string($row['unit_symbol'] ?? ''),
                 'by_ambulance' => [],
                 'total_milli' => 0,
             ];
@@ -303,6 +319,16 @@ final readonly class ReportController
         }
 
         ksort($ambulanceCodes, SORT_NATURAL);
-        return ['ambulances' => array_values($ambulanceCodes), 'rows' => array_values($products)];
+        $matrixRows = [];
+        foreach ($products as $prod) {
+            $matrixRows[] = new ComparisonMatrixRow(
+                productName: $prod['product_name'],
+                unitSymbol: $prod['unit_symbol'],
+                byAmbulance: $prod['by_ambulance'],
+                totalMilli: $prod['total_milli'],
+            );
+        }
+
+        return new ComparisonMatrix(array_values($ambulanceCodes), $matrixRows);
     }
 }
