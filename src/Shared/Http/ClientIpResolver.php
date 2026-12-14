@@ -8,31 +8,39 @@ use App\Shared\Config\AppConfig;
 
 final readonly class ClientIpResolver
 {
-    public function __construct(private AppConfig $config) {}
+    private TrustedProxyMatcher $proxyMatcher;
+
+    public function __construct(
+        private AppConfig $config,
+        ?TrustedProxyMatcher $proxyMatcher = null,
+    ) {
+        $this->proxyMatcher = $proxyMatcher ?? new TrustedProxyMatcher($config->trustedProxies);
+    }
 
     public function resolve(Request $request): string
     {
-        if ($this->config->trustProxyHeaders) {
-            $cfIp = trim($request->serverString('HTTP_CF_CONNECTING_IP'));
-            if ($cfIp !== '' && filter_var($cfIp, FILTER_VALIDATE_IP) !== false) {
-                return $cfIp;
-            }
+        $remoteRaw = trim($request->serverString('REMOTE_ADDR'));
+        $remoteAddr = filter_var($remoteRaw, FILTER_VALIDATE_IP) !== false ? $remoteRaw : '0.0.0.0';
 
-            $forwardedFor = $request->serverString('HTTP_X_FORWARDED_FOR');
-            if ($forwardedFor !== '') {
-                $parts = explode(',', $forwardedFor);
-                $candidate = trim($parts[0]);
-                if (filter_var($candidate, FILTER_VALIDATE_IP) !== false) {
+        if (!$this->config->trustProxyHeaders || !$this->proxyMatcher->isTrusted($remoteAddr)) {
+            return $remoteAddr;
+        }
+
+        $cfIp = trim($request->serverString('HTTP_CF_CONNECTING_IP'));
+        if ($cfIp !== '' && filter_var($cfIp, FILTER_VALIDATE_IP) !== false) {
+            return $cfIp;
+        }
+
+        $forwardedFor = $request->serverString('HTTP_X_FORWARDED_FOR');
+        if ($forwardedFor !== '') {
+            foreach (array_reverse(explode(',', $forwardedFor)) as $part) {
+                $candidate = trim($part);
+                if (filter_var($candidate, FILTER_VALIDATE_IP) !== false && !$this->proxyMatcher->isTrusted($candidate)) {
                     return $candidate;
                 }
             }
         }
 
-        $remoteAddr = trim($request->serverString('REMOTE_ADDR'));
-        if (filter_var($remoteAddr, FILTER_VALIDATE_IP) !== false) {
-            return $remoteAddr;
-        }
-
-        return '0.0.0.0';
+        return $remoteAddr;
     }
 }

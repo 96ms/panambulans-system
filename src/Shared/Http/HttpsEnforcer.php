@@ -8,7 +8,14 @@ use App\Shared\Config\AppConfig;
 
 final readonly class HttpsEnforcer
 {
-    public function __construct(private AppConfig $config) {}
+    private TrustedProxyMatcher $proxyMatcher;
+
+    public function __construct(
+        private AppConfig $config,
+        ?TrustedProxyMatcher $proxyMatcher = null,
+    ) {
+        $this->proxyMatcher = $proxyMatcher ?? new TrustedProxyMatcher($config->trustedProxies);
+    }
 
     public function isSecureRequest(Request $request): bool
     {
@@ -25,7 +32,8 @@ final readonly class HttpsEnforcer
             return true;
         }
 
-        if (!$this->config->trustProxyHeaders) {
+        $remoteAddr = trim($request->serverString('REMOTE_ADDR'));
+        if (!$this->config->trustProxyHeaders || !$this->proxyMatcher->isTrusted($remoteAddr)) {
             return false;
         }
 
@@ -51,7 +59,7 @@ final readonly class HttpsEnforcer
         }
 
         if ($request->method !== 'GET' && $request->method !== 'HEAD') {
-            return Response::html('Polaczenie https jest wymagane cuh xd', 403);
+            return Response::html('Wymagane jest szyfrowane połączenie HTTPS.', 403);
         }
 
         $rawUri = $request->serverString('REQUEST_URI');
