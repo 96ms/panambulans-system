@@ -87,13 +87,13 @@ final readonly class IssueController
                         'errors' => $errors,
                     ],
                     currentUser: $user,
-                    pageTitle: 'Wydania do ambulansow',
+                    pageTitle: 'Wydania do ambulansów',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('Zarejestrrowano wydanie do ambulansu i pomniejszono stan magazynu');
+        $this->session->flashSuccess('Zarejestrowano wydanie do ambulansu i pomniejszono stan magazynu.');
         return Response::redirect($this->url->to('/issues'));
     }
 
@@ -101,11 +101,14 @@ final readonly class IssueController
     {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono wydania.', $user);
         }
-
         if (!$this->canModify($user, $issue)) {
-            return $this->errorRenderer->render(403, 'Nie możesz edytować cudzego wydania', $user);
+            return $this->errorRenderer->render(403, 'Nie możesz edytować cudzego wydania.', $user);
+        }
+        if (((int) $issue['is_cancelled']) === 1) {
+            $this->session->flashError('Anulowanego wydania nie można edytować.');
+            return Response::redirect($this->url->to('/issues'));
         }
 
         return Response::html(
@@ -127,11 +130,14 @@ final readonly class IssueController
     {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono wydania.', $user);
         }
-
         if (!$this->canModify($user, $issue)) {
-            return $this->errorRenderer->render(403, 'Brak uprawnień do edycji tego wydania', $user);
+            return $this->errorRenderer->render(403, 'Brak uprawnień do edycji tego wydania.', $user);
+        }
+        if (((int) $issue['is_cancelled']) === 1) {
+            $this->session->flashError('Anulowanego wydania nie można edytować.');
+            return Response::redirect($this->url->to('/issues'));
         }
 
         $input = new IssueInput(
@@ -165,7 +171,7 @@ final readonly class IssueController
             );
         }
 
-        $this->session->flashSuccess('Zakualizowano wydanie i skorygowano stan magazynu');
+        $this->session->flashSuccess('Zaktualizowano wydanie i skorygowano stan magazynu.');
         return Response::redirect($this->url->to('/issues'));
     }
 
@@ -173,18 +179,17 @@ final readonly class IssueController
     {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono wydania.', $user);
         }
-
         if (!$this->canModify($user, $issue)) {
-            return $this->errorRenderer->render(403, 'Brak permisji do anulowania tego wydania', $user);
+            return $this->errorRenderer->render(403, 'Brak uprawnień do anulowania tego wydania.', $user);
         }
 
         $errors = $this->cancelHandler->handle($user, $id, $request->bodyString('reason'));
         if ($errors !== []) {
             $this->session->flashError(implode(' ', $errors));
         } else {
-            $this->session->flashSuccess('Anulowano wydanie i zwrocono ilość do magazynu głownego');
+            $this->session->flashSuccess('Anulowano wydanie i zwrócono ilość do magazynu głównego.');
         }
 
         return Response::redirect($this->url->to('/issues'));
@@ -194,20 +199,16 @@ final readonly class IssueController
     {
         $issue = $this->issues->findById($id);
         if ($issue === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono wydania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono wydania.', $user);
         }
-
         if ($user->isCleaner() && ((int) $issue['user_id']) !== $user->id) {
-            return $this->errorRenderer->render(403, 'Brak dostepu do historii zmian cudzego wydania', $user);
+            return $this->errorRenderer->render(403, 'Brak dostępu do historii zmian cudzego wydania.', $user);
         }
 
         return Response::html(
             $this->renderer->render(
                 'issues/audit',
-                [
-                    'issue' => $issue,
-                    'audits' => $this->issues->findAuditsForIssue($id),
-                ],
+                ['issue' => $issue, 'audits' => $this->issues->findAuditsForIssue($id)],
                 currentUser: $user,
                 pageTitle: 'Historia zmian wydania #' . $id,
             )
