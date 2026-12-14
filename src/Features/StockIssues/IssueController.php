@@ -14,6 +14,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 use DateTimeImmutable;
 
 final readonly class IssueController
@@ -48,7 +49,7 @@ final readonly class IssueController
                     'products' => $this->products->findActiveProducts(),
                     'defaultDateTime' => (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                     'errors' => [],
                 ],
                 currentUser: $user,
@@ -83,7 +84,7 @@ final readonly class IssueController
                         'products' => $this->products->findActiveProducts(),
                         'defaultDateTime' => $input->issuedAtRaw !== '' ? $input->issuedAtRaw : (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
                         'page' => 1,
-                        'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                        'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                         'errors' => $errors,
                     ],
                     currentUser: $user,
@@ -106,7 +107,7 @@ final readonly class IssueController
         if (!$this->canModify($user, $issue)) {
             return $this->errorRenderer->render(403, 'Nie możesz edytować cudzego wydania.', $user);
         }
-        if (((int) $issue['is_cancelled']) === 1) {
+        if (Cast::int($issue['is_cancelled'] ?? 0) === 1) {
             $this->session->flashError('Anulowanego wydania nie można edytować.');
             return Response::redirect($this->url->to('/issues'));
         }
@@ -135,7 +136,7 @@ final readonly class IssueController
         if (!$this->canModify($user, $issue)) {
             return $this->errorRenderer->render(403, 'Brak uprawnień do edycji tego wydania.', $user);
         }
-        if (((int) $issue['is_cancelled']) === 1) {
+        if (Cast::int($issue['is_cancelled'] ?? 0) === 1) {
             $this->session->flashError('Anulowanego wydania nie można edytować.');
             return Response::redirect($this->url->to('/issues'));
         }
@@ -187,7 +188,7 @@ final readonly class IssueController
 
         $errors = $this->cancelHandler->handle($user, $id, $request->bodyString('reason'));
         if ($errors !== []) {
-            $this->session->flashError(implode(' ', $errors));
+            $this->session->flashError(Cast::join($errors));
         } else {
             $this->session->flashSuccess('Anulowano wydanie i zwrócono ilość do magazynu głównego.');
         }
@@ -201,7 +202,7 @@ final readonly class IssueController
         if ($issue === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono wydania.', $user);
         }
-        if ($user->isCleaner() && ((int) $issue['user_id']) !== $user->id) {
+        if ($user->isCleaner() && Cast::int($issue['user_id'] ?? 0) !== $user->id) {
             return $this->errorRenderer->render(403, 'Brak dostępu do historii zmian cudzego wydania.', $user);
         }
 
@@ -217,6 +218,6 @@ final readonly class IssueController
 
     private function canModify(AuthenticatedUser $user, array $issue): bool
     {
-        return $user->isAdmin() || ((int) $issue['user_id']) === $user->id;
+        return $user->isAdmin() || Cast::int($issue['user_id'] ?? 0) === $user->id;
     }
 }

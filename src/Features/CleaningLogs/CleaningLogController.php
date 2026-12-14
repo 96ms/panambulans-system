@@ -13,6 +13,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 use DateTimeImmutable;
 
 final readonly class CleaningLogController
@@ -41,7 +42,7 @@ final readonly class CleaningLogController
                 [
                     'logs' => $list['items'],
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                 ],
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
@@ -118,7 +119,7 @@ final readonly class CleaningLogController
                     'selectedTaskIds' => $selectedTaskIds,
                     'ambulances' => $this->ambulances->findAll(),
                     'checklist' => $this->logs->getChecklistIncludingTaskIds($selectedTaskIds),
-                    'defaultDate' => (string) $log['work_date'],
+                    'defaultDate' => Cast::string($log['work_date'] ?? ''),
                     'errors' => [],
                 ],
                 currentUser: $user,
@@ -141,7 +142,14 @@ final readonly class CleaningLogController
         $errors = $this->handler->update($user, $id, $input);
 
         if ($errors !== []) {
-            $checklistIds = array_values(array_unique(array_merge($this->logs->findSelectedTaskIds($id), $input->selectedTaskIds)));
+            $mergedIds = [];
+            foreach (array_merge($this->logs->findSelectedTaskIds($id), $input->selectedTaskIds) as $taskId) {
+                $idInt = Cast::int($taskId);
+                if ($idInt > 0) {
+                    $mergedIds[$idInt] = $idInt;
+                }
+            }
+
             return Response::html(
                 $this->renderer->render(
                     'cleaning/form',
@@ -149,7 +157,7 @@ final readonly class CleaningLogController
                         'log' => array_merge($log, $this->inputToView($input)),
                         'selectedTaskIds' => $input->selectedTaskIds,
                         'ambulances' => $this->ambulances->findAll(),
-                        'checklist' => $this->logs->getChecklistIncludingTaskIds($checklistIds),
+                        'checklist' => $this->logs->getChecklistIncludingTaskIds(array_values($mergedIds)),
                         'defaultDate' => $input->workDate,
                         'errors' => $errors,
                     ],
@@ -170,7 +178,7 @@ final readonly class CleaningLogController
         if ($log === null) {
             return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania.', $user);
         }
-        if (!$user->isAdmin() && ((int) $log['user_id']) !== $user->id) {
+        if (!$user->isAdmin() && Cast::int($log['user_id'] ?? 0) !== $user->id) {
             return $this->errorRenderer->render(403, 'Brak dostępu do historii tej karty.', $user);
         }
 
@@ -211,6 +219,6 @@ final readonly class CleaningLogController
 
     private function canModify(AuthenticatedUser $user, array $log): bool
     {
-        return $user->isAdmin() || ((int) $log['user_id']) === $user->id;
+        return $user->isAdmin() || Cast::int($log['user_id'] ?? 0) === $user->id;
     }
 }

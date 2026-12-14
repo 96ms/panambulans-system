@@ -6,6 +6,7 @@ namespace App\Features\StockIssues;
 
 use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\InventoryOperationType;
+use App\Shared\Value\Cast;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -24,18 +25,18 @@ final readonly class CreateIssueHandler
         try {
             $quantity = Quantity::fromString($input->quantityRaw);
             if (!$quantity->isPositive()) {
-                $errors[] = 'Wydawana ilość musi być większa od zera';
+                $errors[] = 'Wydawana ilość musi być większa od zera.';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną ilość liczbową (max 3 miejsca po przecinku)';
+            $errors[] = 'Podaj poprawną ilość liczbową (max 3 miejsca po przecinku).';
         }
 
         $issuedAt = $this->parseDateTime($input->issuedAtRaw);
-        if (!$issuedAt instanceof \DateTimeImmutable) {
-            $errors[] = 'Podaj poprawną datę i godzinę wydania';
+        if (!$issuedAt instanceof DateTimeImmutable) {
+            $errors[] = 'Podaj poprawną datę i godzinę wydania.';
         }
 
-        if ($errors !== [] || !$quantity instanceof \App\Shared\Value\Quantity || !$issuedAt instanceof \DateTimeImmutable) {
+        if ($errors !== [] || !$quantity instanceof Quantity || !$issuedAt instanceof DateTimeImmutable) {
             return $errors;
         }
 
@@ -44,24 +45,24 @@ final readonly class CreateIssueHandler
             $ambStmt = $this->pdo->prepare('SELECT id, code, is_active FROM ambulances WHERE id = :id LIMIT 1');
             $ambStmt->execute(['id' => $input->ambulanceId]);
             $ambulance = $ambStmt->fetch();
-            if (!is_array($ambulance) || ((int) $ambulance['is_active']) !== 1) {
+            if (!is_array($ambulance) || Cast::int($ambulance['is_active'] ?? 0) !== 1) {
                 $this->pdo->rollBack();
-                return ['Wybrany ambulans nie istnieje lub jest nieaktywny'];
+                return ['Wybrany ambulans nie istnieje lub jest nieaktywny.'];
             }
 
             $prodStmt = $this->pdo->prepare('SELECT id, name, current_stock, is_active FROM products WHERE id = :id FOR UPDATE');
             $prodStmt->execute(['id' => $input->productId]);
             $product = $prodStmt->fetch();
-            if (!is_array($product) || ((int) $product['is_active']) !== 1) {
+            if (!is_array($product) || Cast::int($product['is_active'] ?? 0) !== 1) {
                 $this->pdo->rollBack();
                 return ['Wybrany produkt nie istnieje lub jest nieaktywny.'];
             }
 
-            $currentStock = Quantity::fromDatabaseValue((string) $product['current_stock']);
+            $currentStock = Quantity::fromDatabaseValue(Cast::string($product['current_stock'] ?? '0'));
             if (!$currentStock->isGreaterThanOrEqual($quantity)) {
                 $this->pdo->rollBack();
                 return [sprintf(
-                    'Niewystarczający stan w magazynie głównym (dostępne: %s)',
+                    'Niewystarczający stan w magazynie głównym (dostępne: %s).',
                     $currentStock->toDisplayString()
                 )];
             }
@@ -78,7 +79,7 @@ final readonly class CreateIssueHandler
 
             if ($updateProduct->rowCount() !== 1) {
                 $this->pdo->rollBack();
-                return ['Wystąpił konflikt stanu magazynowego. Spróbuj ponownie'];
+                return ['Wystąpił konflikt stanu magazynowego. Spróbuj ponownie.'];
             }
 
             $formattedDate = $issuedAt->format('Y-m-d H:i:s');
@@ -108,7 +109,7 @@ final readonly class CreateIssueHandler
                 'ref_id' => $issueId,
                 'delta' => $negDelta->toDatabaseString(),
                 'stock_after' => $newStock->toDatabaseString(),
-                'description' => mb_substr('Wydano do ambulansu: ' . $ambulance['code'], 0, 255, 'UTF-8'),
+                'description' => mb_substr('Wydano do ambulansu: ' . Cast::string($ambulance['code'] ?? ''), 0, 255, 'UTF-8'),
                 'occurred_at' => $formattedDate,
             ]);
 

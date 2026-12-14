@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\CleaningLogs;
 
+use App\Shared\Value\Cast;
 use PDO;
 
 final readonly class CleaningLogRepository
@@ -56,12 +57,14 @@ final readonly class CleaningLogRepository
 
         $grouped = [];
         foreach ($sections as $section) {
-            $grouped[(int) $section['id']] = ['section' => $section, 'tasks' => []];
+            $secRow = Cast::row($section);
+            $grouped[Cast::int($secRow['id'] ?? 0)] = ['section' => $secRow, 'tasks' => []];
         }
         foreach ($tasks as $task) {
-            $secId = (int) $task['section_id'];
+            $taskRow = Cast::row($task);
+            $secId = Cast::int($taskRow['section_id'] ?? 0);
             if (isset($grouped[$secId])) {
-                $grouped[$secId]['tasks'][] = $task;
+                $grouped[$secId]['tasks'][] = $taskRow;
             }
         }
 
@@ -76,7 +79,7 @@ final readonly class CleaningLogRepository
             $countStmt->bindValue(':user_id', $onlyUserId, PDO::PARAM_INT);
         }
         $countStmt->execute();
-        $total = (int) $countStmt->fetchColumn();
+        $total = Cast::int($countStmt->fetchColumn());
 
         $offset = max(0, ($page - 1) * $perPage);
         $stmt = $this->pdo->prepare(
@@ -122,7 +125,8 @@ final readonly class CleaningLogRepository
 
         $ids = [];
         foreach ($stmt->fetchAll() as $row) {
-            $ids[] = (int) $row['task_id'];
+            $item = Cast::row($row);
+            $ids[] = Cast::int($item['task_id'] ?? 0);
         }
         return $ids;
     }

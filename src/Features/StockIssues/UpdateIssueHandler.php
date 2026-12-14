@@ -8,6 +8,7 @@ use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\AppConfig;
 use App\Shared\Config\InventoryOperationType;
 use App\Shared\Config\IssueAuditAction;
+use App\Shared\Value\Cast;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -29,22 +30,22 @@ final readonly class UpdateIssueHandler
         try {
             $newQuantity = Quantity::fromString($input->quantityRaw);
             if (!$newQuantity->isPositive()) {
-                $errors[] = 'Ilość musi być większa od zera';
+                $errors[] = 'Ilość musi być większa od zera.';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną ilość liczbową';
+            $errors[] = 'Podaj poprawną ilość liczbową.';
         }
 
         $newIssuedAt = $this->parseDateTime($input->issuedAtRaw);
-        if (!$newIssuedAt instanceof \DateTimeImmutable) {
-            $errors[] = 'Podaj poprawną datę i godzinę';
+        if (!$newIssuedAt instanceof DateTimeImmutable) {
+            $errors[] = 'Podaj poprawną datę i godzinę.';
         }
 
         if (mb_strlen($input->reason, 'UTF-8') > $this->config->shortTextMaxLength) {
-            $errors[] = sprintf('Powód zmiany może mieć maks %d znaków', $this->config->shortTextMaxLength);
+            $errors[] = sprintf('Powód zmiany może mieć maksymalnie %d znaków.', $this->config->shortTextMaxLength);
         }
 
-        if ($errors !== [] || !$newQuantity instanceof \App\Shared\Value\Quantity || !$newIssuedAt instanceof \DateTimeImmutable) {
+        if ($errors !== [] || !$newQuantity instanceof Quantity || !$newIssuedAt instanceof DateTimeImmutable) {
             return $errors;
         }
 
@@ -56,31 +57,31 @@ final readonly class UpdateIssueHandler
 
             if (!is_array($existing)) {
                 $this->pdo->rollBack();
-                return ['Wydanie nie istnieje'];
+                return ['Wydanie nie istnieje.'];
             }
 
-            if (((int) $existing['is_cancelled']) === 1) {
+            if (Cast::int($existing['is_cancelled'] ?? 0) === 1) {
                 $this->pdo->rollBack();
-                return ['Anulowanego wydania nie można edytować'];
+                return ['Anulowanego wydania nie można edytować.'];
             }
 
-            if (!$actor->isAdmin() && ((int) $existing['user_id']) !== $actor->id) {
+            if (!$actor->isAdmin() && Cast::int($existing['user_id'] ?? 0) !== $actor->id) {
                 $this->pdo->rollBack();
-                return ['Brak uprawnień do edycji tego wydania'];
+                return ['Brak uprawnień do edycji tego wydania.'];
             }
 
-            $oldAmbulanceId = (int) $existing['ambulance_id'];
-            $oldProductId = (int) $existing['product_id'];
-            $oldQuantity = Quantity::fromDatabaseValue((string) $existing['quantity']);
-            $oldIssuedAt = (string) $existing['issued_at'];
+            $oldAmbulanceId = Cast::int($existing['ambulance_id'] ?? 0);
+            $oldProductId = Cast::int($existing['product_id'] ?? 0);
+            $oldQuantity = Quantity::fromDatabaseValue(Cast::string($existing['quantity'] ?? '0'));
+            $oldIssuedAt = Cast::string($existing['issued_at'] ?? '');
 
             if ($input->ambulanceId !== $oldAmbulanceId) {
                 $ambStmt = $this->pdo->prepare('SELECT id, is_active FROM ambulances WHERE id = :id LIMIT 1');
                 $ambStmt->execute(['id' => $input->ambulanceId]);
                 $amb = $ambStmt->fetch();
-                if (!is_array($amb) || ((int) $amb['is_active']) !== 1) {
+                if (!is_array($amb) || Cast::int($amb['is_active'] ?? 0) !== 1) {
                     $this->pdo->rollBack();
-                    return ['Wybrany ambulans nie istnieje lub jest nieaktywny'];
+                    return ['Wybrany ambulans nie istnieje lub jest nieaktywny.'];
                 }
             }
 
@@ -94,25 +95,25 @@ final readonly class UpdateIssueHandler
                 $prodRow = $lockProductStmt->fetch();
                 if (!is_array($prodRow)) {
                     $this->pdo->rollBack();
-                    return ['Wybrany produkt nie istnieje'];
+                    return ['Wybrany produkt nie istnieje.'];
                 }
                 $lockedProducts[$pid] = $prodRow;
             }
 
-            if ($input->productId !== $oldProductId && ((int) $lockedProducts[$input->productId]['is_active']) !== 1) {
+            if ($input->productId !== $oldProductId && Cast::int($lockedProducts[$input->productId]['is_active'] ?? 0) !== 1) {
                 $this->pdo->rollBack();
-                return ['Nie można zmienić produktu na nieaktywny'];
+                return ['Nie można zmienić produktu na nieaktywny.'];
             }
 
             $nowStr = (new DateTimeImmutable('now'))->format('Y-m-d H:i:s');
 
             if ($oldProductId === $input->productId) {
-                $currentStock = Quantity::fromDatabaseValue((string) $lockedProducts[$oldProductId]['current_stock']);
+                $currentStock = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$oldProductId]['current_stock'] ?? '0'));
                 $restoredStock = $currentStock->add($oldQuantity);
                 if (!$restoredStock->isGreaterThanOrEqual($newQuantity)) {
                     $this->pdo->rollBack();
                     return [sprintf(
-                        'Brak wystarczającego stanu w magazynie do zwiększenia wydania (max do wydania: %s)',
+                        'Brak wystarczającego stanu w magazynie do zwiększenia wydania (max do wydania: %s).',
                         $restoredStock->toDisplayString()
                     )];
                 }
@@ -125,14 +126,14 @@ final readonly class UpdateIssueHandler
                     $this->insertLedger($oldProductId, $actor->id, $issueId, $delta, $finalStock, 'Korekta ilości w edycji wydania #' . $issueId, $nowStr);
                 }
             } else {
-                $oldCurrent = Quantity::fromDatabaseValue((string) $lockedProducts[$oldProductId]['current_stock']);
+                $oldCurrent = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$oldProductId]['current_stock'] ?? '0'));
                 $oldAfterRestore = $oldCurrent->add($oldQuantity);
 
-                $newCurrent = Quantity::fromDatabaseValue((string) $lockedProducts[$input->productId]['current_stock']);
+                $newCurrent = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$input->productId]['current_stock'] ?? '0'));
                 if (!$newCurrent->isGreaterThanOrEqual($newQuantity)) {
                     $this->pdo->rollBack();
                     return [sprintf(
-                        'Niewystarczający stan nowego produktu w magazynie (dostępne: %s)',
+                        'Niewystarczający stan nowego produktu w magazynie (dostępne: %s).',
                         $newCurrent->toDisplayString()
                     )];
                 }

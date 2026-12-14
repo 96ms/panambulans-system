@@ -12,6 +12,7 @@ use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\UserRole;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
+use App\Shared\Value\Cast;
 use FastRoute\RouteCollector;
 
 final class IssueRoutes
@@ -36,9 +37,9 @@ final class IssueRoutes
 
         $r->addRoute('GET', '/issues', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
         $r->addRoute('POST', '/issues', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->create($req, $u)));
-        $r->addRoute('GET', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/issues/{id:\d+}/cancel', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->cancel($req, $u, (int) $v['id'])));
-        $r->addRoute('GET', '/issues/{id:\d+}/audit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, Cast::int($v['id'] ?? 0))));
+        $r->addRoute('POST', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, Cast::int($v['id'] ?? 0))));
+        $r->addRoute('POST', '/issues/{id:\d+}/cancel', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->cancel($req, $u, Cast::int($v['id'] ?? 0))));
+        $r->addRoute('GET', '/issues/{id:\d+}/audit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, Cast::int($v['id'] ?? 0))));
     }
 }

@@ -8,6 +8,7 @@ use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\AppConfig;
 use App\Shared\Config\InventoryOperationType;
 use App\Shared\Config\IssueAuditAction;
+use App\Shared\Value\Cast;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
 use PDO;
@@ -30,31 +31,31 @@ final readonly class CancelIssueHandler
 
             if (!is_array($existing)) {
                 $this->pdo->rollBack();
-                return ['Wydanie nie istnieje'];
+                return ['Wydanie nie istnieje.'];
             }
 
-            if (((int) $existing['is_cancelled']) === 1) {
+            if (Cast::int($existing['is_cancelled'] ?? 0) === 1) {
                 $this->pdo->rollBack();
-                return ['Wydanie zostalo już anulowane'];
+                return ['Wydanie zostało już anulowane.'];
             }
 
-            if (!$actor->isAdmin() && ((int) $existing['user_id']) !== $actor->id) {
+            if (!$actor->isAdmin() && Cast::int($existing['user_id'] ?? 0) !== $actor->id) {
                 $this->pdo->rollBack();
-                return ['Brak permsow do anulowania tego wydania'];
+                return ['Brak uprawnień do anulowania tego wydania.'];
             }
 
-            $productId = (int) $existing['product_id'];
+            $productId = Cast::int($existing['product_id'] ?? 0);
             $prodStmt = $this->pdo->prepare('SELECT id, current_stock FROM products WHERE id = :id FOR UPDATE');
             $prodStmt->execute(['id' => $productId]);
             $prod = $prodStmt->fetch();
 
             if (!is_array($prod)) {
                 $this->pdo->rollBack();
-                return ['Powiazany produkt nie istniejel'];
+                return ['Powiązany produkt nie istnieje.'];
             }
 
-            $issuedQty = Quantity::fromDatabaseValue((string) $existing['quantity']);
-            $currentStock = Quantity::fromDatabaseValue((string) $prod['current_stock']);
+            $issuedQty = Quantity::fromDatabaseValue(Cast::string($existing['quantity'] ?? '0'));
+            $currentStock = Quantity::fromDatabaseValue(Cast::string($prod['current_stock'] ?? '0'));
             $restoredStock = $currentStock->add($issuedQty);
 
             $updateProd = $this->pdo->prepare('UPDATE products SET current_stock = :stock WHERE id = :id');
@@ -75,6 +76,9 @@ final readonly class CancelIssueHandler
                 'id' => $issueId,
             ]);
 
+            $ambulanceId = Cast::int($existing['ambulance_id'] ?? 0);
+            $issuedAt = Cast::string($existing['issued_at'] ?? '');
+
             $auditStmt = $this->pdo->prepare(
                 'INSERT INTO stock_issue_audits
                  (stock_issue_id, changed_by_user_id, action, old_ambulance_id, new_ambulance_id,
@@ -87,13 +91,13 @@ final readonly class CancelIssueHandler
                 'issue_id' => $issueId,
                 'user_id' => $actor->id,
                 'action' => IssueAuditAction::Cancelled->value,
-                'amb_id' => (int) $existing['ambulance_id'],
-                'amb_id2' => (int) $existing['ambulance_id'],
+                'amb_id' => $ambulanceId,
+                'amb_id2' => $ambulanceId,
                 'prod_id' => $productId,
                 'prod_id2' => $productId,
                 'old_qty' => $issuedQty->toDatabaseString(),
-                'issued_at' => (string) $existing['issued_at'],
-                'issued_at2' => (string) $existing['issued_at'],
+                'issued_at' => $issuedAt,
+                'issued_at2' => $issuedAt,
                 'reason' => $reason !== '' ? mb_substr($reason, 0, $this->config->shortTextMaxLength, 'UTF-8') : null,
             ]);
 

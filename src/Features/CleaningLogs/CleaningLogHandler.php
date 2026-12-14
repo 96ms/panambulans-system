@@ -6,6 +6,7 @@ namespace App\Features\CleaningLogs;
 
 use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\AppConfig;
+use App\Shared\Value\Cast;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PDO;
@@ -22,8 +23,8 @@ final readonly class CleaningLogHandler
     public function create(AuthenticatedUser $actor, CleaningLogInput $input): array
     {
         $validated = $this->validateAndResolve($input, null);
-        if ($validated['errors'] !== []) {
-            return $validated['errors'];
+        if ($validated->errors !== []) {
+            return $validated->errors;
         }
 
         $this->pdo->beginTransaction();
@@ -36,14 +37,14 @@ final readonly class CleaningLogHandler
                 'ambulance_id' => $input->ambulanceId,
                 'user_id' => $actor->id,
                 'work_date' => $input->workDate,
-                'started_at' => $validated['started_time'],
-                'ended_at' => $validated['ended_time'],
+                'started_at' => $validated->startedTime,
+                'ended_at' => $validated->endedTime,
                 'ends_next_day' => $input->endsNextDay ? 1 : 0,
-                'duration' => $validated['duration_minutes'],
+                'duration' => $validated->durationMinutes,
                 'notes' => $input->notes !== '' ? $input->notes : null,
             ]);
 
-            $this->insertItems((int) $this->pdo->lastInsertId(), $validated['resolved_tasks']);
+            $this->insertItems((int) $this->pdo->lastInsertId(), $validated->resolvedTasks);
             $this->pdo->commit();
             return [];
         } catch (Throwable $exception) {
@@ -67,7 +68,7 @@ final readonly class CleaningLogHandler
                 return ['Karta sprzątania nie istnieje.'];
             }
 
-            if (!$actor->isAdmin() && ((int) $existing['user_id']) !== $actor->id) {
+            if (!$actor->isAdmin() && Cast::int($existing['user_id'] ?? 0) !== $actor->id) {
                 $this->pdo->rollBack();
                 return ['Brak uprawnień do edycji tej karty sprzątania.'];
             }
@@ -82,33 +83,46 @@ final readonly class CleaningLogHandler
             $oldItemsStmt->execute(['id' => $logId]);
             $oldItems = $oldItemsStmt->fetchAll();
 
-            $existingTaskIds = array_map(static fn(array $row): int => (int) $row['task_id'], $oldItems);
-            $validated = $this->validateAndResolve($input, (int) $existing['ambulance_id'], $existingTaskIds);
-            if ($validated['errors'] !== []) {
+            $existingTaskIds = [];
+            $oldTaskNames = [];
+            foreach ($oldItems as $row) {
+                $item = Cast::row($row);
+                $existingTaskIds[] = Cast::int($item['task_id'] ?? 0);
+                $oldTaskNames[] = Cast::string($item['section_name_snapshot'] ?? '') . ': ' . Cast::string($item['task_name_snapshot'] ?? '');
+            }
+
+            $validated = $this->validateAndResolve($input, Cast::int($existing['ambulance_id'] ?? 0), $existingTaskIds);
+            if ($validated->errors !== []) {
                 $this->pdo->rollBack();
-                return $validated['errors'];
+                return $validated->errors;
             }
 
             $oldSnapshot = [
-                'ambulance_id' => (int) $existing['ambulance_id'],
-                'work_date' => (string) $existing['work_date'],
-                'started_at' => (string) $existing['started_at'],
-                'ended_at' => (string) $existing['ended_at'],
-                'ends_next_day' => ((int) $existing['ends_next_day']) === 1,
-                'duration_minutes' => (int) $existing['duration_minutes'],
-                'notes' => (string) ($existing['notes'] ?? ''),
-                'tasks' => array_map(static fn(array $row): string => $row['section_name_snapshot'] . ': ' . $row['task_name_snapshot'], $oldItems),
+                'ambulance_id' => Cast::int($existing['ambulance_id'] ?? 0),
+                'work_date' => Cast::string($existing['work_date'] ?? ''),
+                'started_at' => Cast::string($existing['started_at'] ?? ''),
+                'ended_at' => Cast::string($existing['ended_at'] ?? ''),
+                'ends_next_day' => Cast::int($existing['ends_next_day'] ?? 0) === 1,
+                'duration_minutes' => Cast::int($existing['duration_minutes'] ?? 0),
+                'notes' => Cast::string($existing['notes'] ?? ''),
+                'tasks' => $oldTaskNames,
             ];
+
+            $newTaskNames = [];
+            foreach ($validated->resolvedTasks as $row) {
+                $item = Cast::row($row);
+                $newTaskNames[] = Cast::string($item['section_name'] ?? '') . ': ' . Cast::string($item['task_name'] ?? '');
+            }
 
             $newSnapshot = [
                 'ambulance_id' => $input->ambulanceId,
                 'work_date' => $input->workDate,
-                'started_at' => $validated['started_time'],
-                'ended_at' => $validated['ended_time'],
+                'started_at' => $validated->startedTime,
+                'ended_at' => $validated->endedTime,
                 'ends_next_day' => $input->endsNextDay,
-                'duration_minutes' => $validated['duration_minutes'],
+                'duration_minutes' => $validated->durationMinutes,
                 'notes' => $input->notes,
-                'tasks' => array_map(static fn(array $row): string => $row['section_name'] . ': ' . $row['task_name'], $validated['resolved_tasks']),
+                'tasks' => $newTaskNames,
             ];
 
             $update = $this->pdo->prepare(
@@ -120,16 +134,16 @@ final readonly class CleaningLogHandler
             $update->execute([
                 'ambulance_id' => $input->ambulanceId,
                 'work_date' => $input->workDate,
-                'started_at' => $validated['started_time'],
-                'ended_at' => $validated['ended_time'],
+                'started_at' => $validated->startedTime,
+                'ended_at' => $validated->endedTime,
                 'ends_next_day' => $input->endsNextDay ? 1 : 0,
-                'duration' => $validated['duration_minutes'],
+                'duration' => $validated->durationMinutes,
                 'notes' => $input->notes !== '' ? $input->notes : null,
                 'id' => $logId,
             ]);
 
             $this->pdo->prepare('DELETE FROM cleaning_log_items WHERE cleaning_log_id = :id')->execute(['id' => $logId]);
-            $this->insertItems($logId, $validated['resolved_tasks']);
+            $this->insertItems($logId, $validated->resolvedTasks);
 
             $this->pdo->prepare(
                 'INSERT INTO cleaning_log_audits (cleaning_log_id, changed_by_user_id, previous_payload_json, new_payload_json)
@@ -151,14 +165,14 @@ final readonly class CleaningLogHandler
         }
     }
 
-    private function validateAndResolve(CleaningLogInput $input, ?int $existingAmbulanceId, array $existingTaskIds = []): array
+    private function validateAndResolve(CleaningLogInput $input, ?int $existingAmbulanceId, array $existingTaskIds = []): CleaningValidationResult
     {
         $errors = [];
 
         $ambStmt = $this->pdo->prepare('SELECT id, is_active FROM ambulances WHERE id = :id LIMIT 1');
         $ambStmt->execute(['id' => $input->ambulanceId]);
         $amb = $ambStmt->fetch();
-        if (!is_array($amb) || ($existingAmbulanceId !== $input->ambulanceId && ((int) $amb['is_active']) !== 1)) {
+        if (!is_array($amb) || ($existingAmbulanceId !== $input->ambulanceId && Cast::int($amb['is_active'] ?? 0) !== 1)) {
             $errors[] = 'Wybierz aktywny ambulans.';
         }
 
@@ -201,9 +215,10 @@ final readonly class CleaningLogHandler
             if (count($resolvedTasks) !== count($uniqueTaskIds)) {
                 $errors[] = 'Wybrano nieprawidłową czynność sprzątania.';
             } else {
-                foreach ($resolvedTasks as $task) {
-                    $isAlreadySelected = in_array((int) $task['id'], $existingTaskIds, true);
-                    if (!$isAlreadySelected && (((int) $task['task_active']) !== 1 || ((int) $task['section_active']) !== 1)) {
+                foreach ($resolvedTasks as $row) {
+                    $task = Cast::row($row);
+                    $isAlreadySelected = in_array(Cast::int($task['id'] ?? 0), $existingTaskIds, true);
+                    if (!$isAlreadySelected && (Cast::int($task['task_active'] ?? 0) !== 1 || Cast::int($task['section_active'] ?? 0) !== 1)) {
                         $errors[] = 'Wybrano nieaktywną czynność sprzątania.';
                         break;
                     }
@@ -211,13 +226,13 @@ final readonly class CleaningLogHandler
             }
         }
 
-        return [
-            'errors' => $errors,
-            'duration_minutes' => $durationMinutes,
-            'started_time' => substr(trim($input->startedAt), 0, 5) . ':00',
-            'ended_time' => substr(trim($input->endedAt), 0, 5) . ':00',
-            'resolved_tasks' => $resolvedTasks,
-        ];
+        return new CleaningValidationResult(
+            errors: $errors,
+            durationMinutes: $durationMinutes,
+            startedTime: substr(trim($input->startedAt), 0, 5) . ':00',
+            endedTime: substr(trim($input->endedAt), 0, 5) . ':00',
+            resolvedTasks: $resolvedTasks,
+        );
     }
 
     private function insertItems(int $logId, array $resolvedTasks): void
@@ -226,12 +241,13 @@ final readonly class CleaningLogHandler
             'INSERT INTO cleaning_log_items (cleaning_log_id, task_id, section_name_snapshot, task_name_snapshot)
              VALUES (:log_id, :task_id, :sec_name, :task_name)'
         );
-        foreach ($resolvedTasks as $task) {
+        foreach ($resolvedTasks as $row) {
+            $task = Cast::row($row);
             $stmt->execute([
                 'log_id' => $logId,
-                'task_id' => (int) $task['id'],
-                'sec_name' => (string) $task['section_name'],
-                'task_name' => (string) $task['task_name'],
+                'task_id' => Cast::int($task['id'] ?? 0),
+                'sec_name' => Cast::string($task['section_name'] ?? ''),
+                'task_name' => Cast::string($task['task_name'] ?? ''),
             ]);
         }
     }

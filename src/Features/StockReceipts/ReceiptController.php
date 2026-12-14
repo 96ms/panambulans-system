@@ -12,6 +12,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 use DateTimeImmutable;
 
 final readonly class ReceiptController
@@ -40,13 +41,13 @@ final readonly class ReceiptController
                     'products' => $this->products->findActiveProducts(),
                     'defaultDateTime' => (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                     'errors' => [],
                 ],
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
                 flashError: $this->session->pullFlashError(),
-                pageTitle: 'Rejestr przyjec magazynowych',
+                pageTitle: 'Rejestr przyjęć magazynowych',
             )
         );
     }
@@ -73,17 +74,17 @@ final readonly class ReceiptController
                         'products' => $this->products->findActiveProducts(),
                         'defaultDateTime' => $input->receivedAtRaw !== '' ? $input->receivedAtRaw : (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
                         'page' => 1,
-                        'totalPages' => max(1, (int) ceil($list['total'] / $perPage)),
+                        'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
                         'errors' => $errors,
                     ],
                     currentUser: $user,
-                    pageTitle: 'Rejestr przyjec magazynowych',
+                    pageTitle: 'Rejestr przyjęć magazynowych',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('Zarejestrowano operację przyjęcia i zaktualizowano stan magazynu');
+        $this->session->flashSuccess('Zarejestrowano operację przyjęcia i zaktualizowano stan magazynu.');
         return Response::redirect($this->url->to('/receipts'));
     }
 }
