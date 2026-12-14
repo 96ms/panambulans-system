@@ -52,8 +52,11 @@ final readonly class LoginHandler
 
         $userRow = $this->repository->findByIdentifier($identifier);
         if ($userRow === null || Cast::int($userRow['is_active'] ?? 0) !== 1) {
-            $this->passwordHasher->verifyDummy($input->password);
             $this->recordFailure($clientIp, $normalizedKey);
+            if ($this->passwordHasher->verifyDummy($input->password)) {
+                return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
+            }
+
             return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 

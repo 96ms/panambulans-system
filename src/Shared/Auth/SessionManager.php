@@ -120,7 +120,7 @@ final class SessionManager
         $_SESSION = [];
 
         $sessionName = session_name();
-        if (ini_get('session.use_cookies') !== false && $sessionName !== false && $sessionName !== '') {
+        if (ini_get('session.use_cookies') !== false && $sessionName !== false) {
             $params = session_get_cookie_params();
             setcookie(
                 $sessionName,
