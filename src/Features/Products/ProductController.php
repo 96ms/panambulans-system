@@ -20,6 +20,7 @@ final readonly class ProductController
     public function __construct(
         private ProductRepository $products,
         private DictionaryRepository $dictionaries,
+        private ProductHandler $handler,
         private AppConfig $config,
         private TemplateRenderer $renderer,
         private ErrorRenderer $errorRenderer,
@@ -36,7 +37,6 @@ final readonly class ProductController
         $perPage = $this->config->paginationPerPage;
 
         $result = $this->products->search($q, $categoryId, $status, $page, $perPage);
-        $totalPages = max(1, (int) ceil($result['total'] / $perPage));
 
         return Response::html(
             $this->renderer->render(
@@ -48,12 +48,12 @@ final readonly class ProductController
                     'categoryId' => $categoryId,
                     'status' => $status->value,
                     'page' => $page,
-                    'totalPages' => $totalPages,
+                    'totalPages' => max(1, (int) ceil($result['total'] / $perPage)),
                 ],
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
                 flashError: $this->session->pullFlashError(),
-                pageTitle: 'Magazyn głowny: produkty',
+                pageTitle: 'Magazyn główny: produkty',
             )
         );
     }
@@ -77,25 +77,15 @@ final readonly class ProductController
 
     public function create(Request $request, AuthenticatedUser $user): Response
     {
-        $name = $request->bodyString('name');
-        $categoryId = $request->bodyInt('category_id');
-        $unitId = $request->bodyInt('unit_id');
-        $description = $request->bodyString('description');
-        $isActive = $request->bodyBool('is_active');
+        $input = $this->extractInput($request);
+        $errors = $this->handler->create($input);
 
-        $errors = $this->validate($name, $categoryId, $unitId, $description, null);
         if ($errors !== []) {
             return Response::html(
                 $this->renderer->render(
                     'products/form',
                     [
-                        'product' => [
-                            'name' => $name,
-                            'category_id' => $categoryId,
-                            'unit_id' => $unitId,
-                            'description' => $description,
-                            'is_active' => $isActive ? 1 : 0,
-                        ],
+                        'product' => $this->inputToView($input),
                         'categories' => $this->dictionaries->activeCategories(),
                         'units' => $this->dictionaries->activeUnits(),
                         'errors' => $errors,
@@ -107,8 +97,7 @@ final readonly class ProductController
             );
         }
 
-        $this->products->create($name, $categoryId, $unitId, $description, $isActive);
-        $this->session->flashSuccess('Dodano produkt do kartoteki');
+        $this->session->flashSuccess('Dodano produkt do kartoteki.');
         return Response::redirect($this->url->to('/products'));
     }
 
@@ -116,7 +105,7 @@ final readonly class ProductController
     {
         $product = $this->products->findById($id);
         if ($product === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono produktu', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono produktu.', $user);
         }
 
         return Response::html(
@@ -138,28 +127,18 @@ final readonly class ProductController
     {
         $existing = $this->products->findById($id);
         if ($existing === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono produktu', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono produktu.', $user);
         }
 
-        $name = $request->bodyString('name');
-        $categoryId = $request->bodyInt('category_id');
-        $unitId = $request->bodyInt('unit_id');
-        $description = $request->bodyString('description');
-        $isActive = $request->bodyBool('is_active');
+        $input = $this->extractInput($request);
+        $errors = $this->handler->update($id, $input);
 
-        $errors = $this->validate($name, $categoryId, $unitId, $description, $existing);
         if ($errors !== []) {
             return Response::html(
                 $this->renderer->render(
                     'products/form',
                     [
-                        'product' => array_merge($existing, [
-                            'name' => $name,
-                            'category_id' => $categoryId,
-                            'unit_id' => $unitId,
-                            'description' => $description,
-                            'is_active' => $isActive ? 1 : 0,
-                        ]),
+                        'product' => array_merge($existing, $this->inputToView($input)),
                         'categories' => $this->dictionaries->allCategories(),
                         'units' => $this->dictionaries->allUnits(),
                         'errors' => $errors,
@@ -171,31 +150,29 @@ final readonly class ProductController
             );
         }
 
-        $this->products->update($id, $name, $categoryId, $unitId, $description, $isActive);
-        $this->session->flashSuccess('Zaktualizowano kartotekę produktu');
+        $this->session->flashSuccess('Zaktualizowano kartotekę produktu.');
         return Response::redirect($this->url->to('/products'));
     }
 
-    private function validate(string $name, int $categoryId, int $unitId, string $description, ?array $existing): array
+    private function extractInput(Request $request): ProductInput
     {
-        $errors = [];
-        if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 180) {
-            $errors[] = 'Nazwa produktu musi mieć od 2 do 180 znakow';
-        }
-        if (mb_strlen($description, 'UTF-8') > $this->config->longTextMaxLength) {
-            $errors[] = sprintf('Opis może mieć maksymalnie %d znakow', $this->config->longTextMaxLength);
-        }
+        return new ProductInput(
+            name: $request->bodyString('name'),
+            categoryId: $request->bodyInt('category_id'),
+            unitId: $request->bodyInt('unit_id'),
+            description: $request->bodyString('description'),
+            isActive: $request->bodyBool('is_active'),
+        );
+    }
 
-        $sameCat = $existing !== null && ((int) $existing['category_id']) === $categoryId;
-        if (!$sameCat && !$this->products->activeCategoryExists($categoryId)) {
-            $errors[] = 'Wybierz aktywną kategorię produktu';
-        }
-
-        $sameUnit = $existing !== null && ((int) $existing['unit_id']) === $unitId;
-        if (!$sameUnit && !$this->products->activeUnitExists($unitId)) {
-            $errors[] = 'Wybierz aktywną jednostkę miary';
-        }
-
-        return $errors;
+    private function inputToView(ProductInput $input): array
+    {
+        return [
+            'name' => $input->name,
+            'category_id' => $input->categoryId,
+            'unit_id' => $input->unitId,
+            'description' => $input->description,
+            'is_active' => $input->isActive ? 1 : 0,
+        ];
     }
 }

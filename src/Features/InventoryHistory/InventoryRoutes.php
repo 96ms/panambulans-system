@@ -8,6 +8,7 @@ use App\App\AppContext;
 use App\App\RouteDefinition;
 use App\Features\AdminDictionaries\DictionaryRepository;
 use App\Features\Products\ProductController;
+use App\Features\Products\ProductHandler;
 use App\Features\Products\ProductRepository;
 use App\Features\StockReceipts\ReceiptController;
 use App\Features\StockReceipts\ReceiptHandler;
@@ -25,15 +26,19 @@ final class InventoryRoutes
         $allRoles = [UserRole::Admin, UserRole::Storekeeper, UserRole::Cleaner];
         $adminAndStore = [UserRole::Admin, UserRole::Storekeeper];
 
-        $productCtrl = static fn(): ProductController => new ProductController(
-            new ProductRepository($ctx->db->pdo()),
-            new DictionaryRepository($ctx->db->pdo()),
-            $ctx->config,
-            $ctx->renderer,
-            $ctx->errorRenderer,
-            $ctx->session,
-            $ctx->url,
-        );
+        $productCtrl = static function () use ($ctx): ProductController {
+            $repo = new ProductRepository($ctx->db->pdo());
+            return new ProductController(
+                $repo,
+                new DictionaryRepository($ctx->db->pdo()),
+                new ProductHandler($repo, $ctx->config),
+                $ctx->config,
+                $ctx->renderer,
+                $ctx->errorRenderer,
+                $ctx->session,
+                $ctx->url,
+            );
+        };
 
         $receiptCtrl = static fn(): ReceiptController => new ReceiptController(
             new ReceiptRepository($ctx->db->pdo()),
