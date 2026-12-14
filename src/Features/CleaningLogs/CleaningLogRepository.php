@@ -12,31 +12,52 @@ final readonly class CleaningLogRepository
 
     public function getActiveChecklistGrouped(): array
     {
-        $secStmt = $this->pdo->query(
-            'SELECT id, name, description, is_required, sort_order
-             FROM cleaning_sections
-             WHERE is_active = 1
-             ORDER BY sort_order ASC, id ASC'
-        );
-        $sections = $secStmt !== false ? $secStmt->fetchAll() : [];
+        return $this->getChecklistIncludingTaskIds([]);
+    }
 
-        $taskStmt = $this->pdo->query(
-            'SELECT id, section_id, name, is_periodic, sort_order
-             FROM cleaning_tasks
-             WHERE is_active = 1
-             ORDER BY sort_order ASC, id ASC'
-        );
-        $tasks = $taskStmt !== false ? $taskStmt->fetchAll() : [];
+    public function getChecklistIncludingTaskIds(array $selectedTaskIds): array
+    {
+        $normalizedIds = array_values(array_unique(array_filter(
+            array_map(static fn(mixed $id): int => is_numeric($id) ? (int) $id : 0, $selectedTaskIds),
+            static fn(int $id): bool => $id > 0,
+        )));
+
+        if ($normalizedIds === []) {
+            $secStmt = $this->pdo->query(
+                'SELECT id, name, description, is_required, sort_order, is_active FROM cleaning_sections WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+            );
+            $sections = $secStmt !== false ? $secStmt->fetchAll() : [];
+
+            $taskStmt = $this->pdo->query(
+                'SELECT id, section_id, name, is_periodic, sort_order, is_active FROM cleaning_tasks WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+            );
+            $tasks = $taskStmt !== false ? $taskStmt->fetchAll() : [];
+        } else {
+            $placeholders = implode(',', array_fill(0, count($normalizedIds), '?'));
+            $secStmt = $this->pdo->prepare(
+                "SELECT DISTINCT s.id, s.name, s.description, s.is_required, s.sort_order, s.is_active
+                 FROM cleaning_sections s
+                 LEFT JOIN cleaning_tasks t ON t.section_id = s.id
+                 WHERE s.is_active = 1 OR t.id IN ({$placeholders})
+                 ORDER BY s.sort_order ASC, s.id ASC"
+            );
+            $secStmt->execute($normalizedIds);
+            $sections = $secStmt->fetchAll();
+
+            $taskStmt = $this->pdo->prepare(
+                "SELECT id, section_id, name, is_periodic, sort_order, is_active
+                 FROM cleaning_tasks
+                 WHERE is_active = 1 OR id IN ({$placeholders})
+                 ORDER BY sort_order ASC, id ASC"
+            );
+            $taskStmt->execute($normalizedIds);
+            $tasks = $taskStmt->fetchAll();
+        }
 
         $grouped = [];
         foreach ($sections as $section) {
-            $secId = (int) $section['id'];
-            $grouped[$secId] = [
-                'section' => $section,
-                'tasks' => [],
-            ];
+            $grouped[(int) $section['id']] = ['section' => $section, 'tasks' => []];
         }
-
         foreach ($tasks as $task) {
             $secId = (int) $task['section_id'];
             if (isset($grouped[$secId])) {
@@ -75,10 +96,7 @@ final readonly class CleaningLogRepository
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        return [
-            'items' => $stmt->fetchAll(),
-            'total' => $total,
-        ];
+        return ['items' => $stmt->fetchAll(), 'total' => $total];
     }
 
     public function findById(int $id): ?array
@@ -101,13 +119,11 @@ final readonly class CleaningLogRepository
     {
         $stmt = $this->pdo->prepare('SELECT task_id FROM cleaning_log_items WHERE cleaning_log_id = :id');
         $stmt->execute(['id' => $logId]);
-        $rows = $stmt->fetchAll();
 
         $ids = [];
-        foreach ($rows as $row) {
+        foreach ($stmt->fetchAll() as $row) {
             $ids[] = (int) $row['task_id'];
         }
-
         return $ids;
     }
 

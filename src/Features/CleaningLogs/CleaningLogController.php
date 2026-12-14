@@ -46,7 +46,7 @@ final readonly class CleaningLogController
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
                 flashError: $this->session->pullFlashError(),
-                pageTitle: 'Karty sprzatania',
+                pageTitle: 'Karty sprzątania',
             )
         );
     }
@@ -65,37 +65,22 @@ final readonly class CleaningLogController
                     'errors' => [],
                 ],
                 currentUser: $user,
-                pageTitle: 'Nowa karta sprzatania',
+                pageTitle: 'Nowa karta sprzątania',
             )
         );
     }
 
     public function create(Request $request, AuthenticatedUser $user): Response
     {
-        $input = new CleaningLogInput(
-            ambulanceId: $request->bodyInt('ambulance_id'),
-            workDate: $request->bodyString('work_date'),
-            startedAt: $request->bodyString('started_at'),
-            endedAt: $request->bodyString('ended_at'),
-            endsNextDay: $request->bodyBool('ends_next_day'),
-            selectedTaskIds: $request->bodyIntList('tasks'),
-            notes: $request->bodyString('notes'),
-        );
-
+        $input = $this->extractInput($request);
         $errors = $this->handler->create($user, $input);
+
         if ($errors !== []) {
             return Response::html(
                 $this->renderer->render(
                     'cleaning/form',
                     [
-                        'log' => [
-                            'ambulance_id' => $input->ambulanceId,
-                            'work_date' => $input->workDate,
-                            'started_at' => $input->startedAt,
-                            'ended_at' => $input->endedAt,
-                            'ends_next_day' => $input->endsNextDay ? 1 : 0,
-                            'notes' => $input->notes,
-                        ],
+                        'log' => $this->inputToView($input),
                         'selectedTaskIds' => $input->selectedTaskIds,
                         'ambulances' => $this->ambulances->findActive(),
                         'checklist' => $this->logs->getActiveChecklistGrouped(),
@@ -103,13 +88,13 @@ final readonly class CleaningLogController
                         'errors' => $errors,
                     ],
                     currentUser: $user,
-                    pageTitle: 'Nowa karta sprzatania',
+                    pageTitle: 'Nowa karta sprzątania',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('Zapisano karte sprzatania i wyliczono czas pracy');
+        $this->session->flashSuccess('Zapisano kartę sprzątania i wyliczono czas pracy.');
         return Response::redirect($this->url->to('/cleaning'));
     }
 
@@ -117,21 +102,22 @@ final readonly class CleaningLogController
     {
         $log = $this->logs->findById($id);
         if ($log === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzatania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania.', $user);
+        }
+        if (!$this->canModify($user, $log)) {
+            return $this->errorRenderer->render(403, 'Nie możesz edytować cudzej karty sprzątania.', $user);
         }
 
-        if (!$this->canModify($user, $log)) {
-            return $this->errorRenderer->render(403, 'Nie mozesz edytowac cudzej karty sprzatania', $user);
-        }
+        $selectedTaskIds = $this->logs->findSelectedTaskIds($id);
 
         return Response::html(
             $this->renderer->render(
                 'cleaning/form',
                 [
                     'log' => $log,
-                    'selectedTaskIds' => $this->logs->findSelectedTaskIds($id),
+                    'selectedTaskIds' => $selectedTaskIds,
                     'ambulances' => $this->ambulances->findAll(),
-                    'checklist' => $this->logs->getActiveChecklistGrouped(),
+                    'checklist' => $this->logs->getChecklistIncludingTaskIds($selectedTaskIds),
                     'defaultDate' => (string) $log['work_date'],
                     'errors' => [],
                 ],
@@ -145,40 +131,25 @@ final readonly class CleaningLogController
     {
         $log = $this->logs->findById($id);
         if ($log === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania.', $user);
         }
-
         if (!$this->canModify($user, $log)) {
-            return $this->errorRenderer->render(403, 'Brak permsow do edycji tej karty', $user);
+            return $this->errorRenderer->render(403, 'Brak uprawnień do edycji tej karty sprzątania.', $user);
         }
 
-        $input = new CleaningLogInput(
-            ambulanceId: $request->bodyInt('ambulance_id'),
-            workDate: $request->bodyString('work_date'),
-            startedAt: $request->bodyString('started_at'),
-            endedAt: $request->bodyString('ended_at'),
-            endsNextDay: $request->bodyBool('ends_next_day'),
-            selectedTaskIds: $request->bodyIntList('tasks'),
-            notes: $request->bodyString('notes'),
-        );
-
+        $input = $this->extractInput($request);
         $errors = $this->handler->update($user, $id, $input);
+
         if ($errors !== []) {
+            $checklistIds = array_values(array_unique(array_merge($this->logs->findSelectedTaskIds($id), $input->selectedTaskIds)));
             return Response::html(
                 $this->renderer->render(
                     'cleaning/form',
                     [
-                        'log' => array_merge($log, [
-                            'ambulance_id' => $input->ambulanceId,
-                            'work_date' => $input->workDate,
-                            'started_at' => $input->startedAt,
-                            'ended_at' => $input->endedAt,
-                            'ends_next_day' => $input->endsNextDay ? 1 : 0,
-                            'notes' => $input->notes,
-                        ]),
+                        'log' => array_merge($log, $this->inputToView($input)),
                         'selectedTaskIds' => $input->selectedTaskIds,
                         'ambulances' => $this->ambulances->findAll(),
-                        'checklist' => $this->logs->getActiveChecklistGrouped(),
+                        'checklist' => $this->logs->getChecklistIncludingTaskIds($checklistIds),
                         'defaultDate' => $input->workDate,
                         'errors' => $errors,
                     ],
@@ -189,7 +160,7 @@ final readonly class CleaningLogController
             );
         }
 
-        $this->session->flashSuccess('Zaktualizowano karte sprzątania i zapisano historię zmian');
+        $this->session->flashSuccess('Zaktualizowano kartę sprzątania i zapisano historię zmian.');
         return Response::redirect($this->url->to('/cleaning'));
     }
 
@@ -197,24 +168,45 @@ final readonly class CleaningLogController
     {
         $log = $this->logs->findById($id);
         if ($log === null) {
-            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania', $user);
+            return $this->errorRenderer->render(404, 'Nie znaleziono karty sprzątania.', $user);
         }
-
         if (!$user->isAdmin() && ((int) $log['user_id']) !== $user->id) {
-            return $this->errorRenderer->render(403, 'Brak dostępu do historii tej karty', $user);
+            return $this->errorRenderer->render(403, 'Brak dostępu do historii tej karty.', $user);
         }
 
         return Response::html(
             $this->renderer->render(
                 'cleaning/audit',
-                [
-                    'log' => $log,
-                    'audits' => $this->logs->findAudits($id),
-                ],
+                ['log' => $log, 'audits' => $this->logs->findAudits($id)],
                 currentUser: $user,
                 pageTitle: 'Historia zmian karty #' . $id,
             )
         );
+    }
+
+    private function extractInput(Request $request): CleaningLogInput
+    {
+        return new CleaningLogInput(
+            ambulanceId: $request->bodyInt('ambulance_id'),
+            workDate: $request->bodyString('work_date'),
+            startedAt: $request->bodyString('started_at'),
+            endedAt: $request->bodyString('ended_at'),
+            endsNextDay: $request->bodyBool('ends_next_day'),
+            selectedTaskIds: $request->bodyIntList('tasks'),
+            notes: $request->bodyString('notes'),
+        );
+    }
+
+    private function inputToView(CleaningLogInput $input): array
+    {
+        return [
+            'ambulance_id' => $input->ambulanceId,
+            'work_date' => $input->workDate,
+            'started_at' => $input->startedAt,
+            'ended_at' => $input->endedAt,
+            'ends_next_day' => $input->endsNextDay ? 1 : 0,
+            'notes' => $input->notes,
+        ];
     }
 
     private function canModify(AuthenticatedUser $user, array $log): bool
