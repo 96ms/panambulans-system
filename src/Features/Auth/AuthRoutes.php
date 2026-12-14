@@ -30,7 +30,7 @@ final class AuthRoutes
             $ctx->authGuard,
             new LoginHandler(
                 $ctx->config,
-                new LoginRepository($ctx->pdo),
+                new LoginRepository($ctx->db->pdo()),
                 $ctx->passwordHasher,
                 $ctx->rateLimiter,
                 $ctx->session,
@@ -47,7 +47,7 @@ final class AuthRoutes
 
         $passwordController = static fn(): ChangePasswordController => new ChangePasswordController(
             new ChangePasswordHandler(
-                new ChangePasswordRepository($ctx->pdo),
+                new ChangePasswordRepository($ctx->db->pdo()),
                 $ctx->passwordHasher,
                 $ctx->passwordPolicy,
                 $ctx->session,
@@ -59,11 +59,11 @@ final class AuthRoutes
 
         $dashboardController = static fn(): DashboardController => new DashboardController($ctx->renderer, $ctx->session);
 
-        $r->addRoute('GET', '/login', new RouteDefinition(false, [], fn(Request $req): Response => $loginController()->showForm($req)));
-        $r->addRoute('POST', '/login', new RouteDefinition(false, [], fn(Request $req): Response => $loginController()->submit($req)));
-        $r->addRoute('POST', '/logout', new RouteDefinition(true, $allRoles, fn(Request $req): Response => $logoutController()->handle($req)));
-        $r->addRoute('GET', '/account/password', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $passwordController()->showForm($req, $u)));
-        $r->addRoute('POST', '/account/password', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $passwordController()->submit($req, $u)));
-        $r->addRoute('GET', '/', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $dashboardController()->index($req, $u)));
+        $r->addRoute('GET', '/login', RouteDefinition::public(static fn(Request $req): Response => $loginController()->showForm()));
+        $r->addRoute('POST', '/login', RouteDefinition::public(static fn(Request $req): Response => $loginController()->submit($req)));
+        $r->addRoute('POST', '/logout', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $logoutController()->handle()));
+        $r->addRoute('GET', '/account/password', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $passwordController()->showForm($req, $u)));
+        $r->addRoute('POST', '/account/password', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $passwordController()->submit($req, $u)));
+        $r->addRoute('GET', '/', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $dashboardController()->index($req, $u)));
     }
 }

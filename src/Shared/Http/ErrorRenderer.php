@@ -16,6 +16,7 @@ final readonly class ErrorRenderer
             403 => '403: Brak dostępu',
             404 => '404: Strona nie została znaleziona',
             405 => '405: Niedozwolona metoda żądania',
+            422 => '422: Nieprawidłowe dane żądania',
             429 => '429: Zbyt wiele żądań',
             default => '500: Błąd serwera',
         };

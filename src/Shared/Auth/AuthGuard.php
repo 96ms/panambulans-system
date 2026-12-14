@@ -1,6 +1,5 @@
 <?php
 
-
 declare(strict_types=1);
 
 namespace App\Shared\Auth;
@@ -12,25 +11,30 @@ final readonly class AuthGuard
         private AuthUserProvider $userProvider,
     ) {}
 
-    public function resolveCurrentUser(): ?AuthenticatedUser
+    public function resolve(): AuthResolution
     {
         $userId = $this->session->userId();
         if ($userId === null) {
-            return null;
+            return new AuthResolution(null, false);
         }
 
         if ($this->session->isIdleExpired()) {
             $this->session->logout();
-            return null;
+            return new AuthResolution(null, true);
         }
 
         $user = $this->userProvider->findActiveById($userId);
-        if (!$user instanceof \App\Shared\Auth\AuthenticatedUser || $user->sessionVersion !== $this->session->sessionVersion()) {
+        if (!$user instanceof AuthenticatedUser || $user->sessionVersion !== $this->session->sessionVersion()) {
             $this->session->logout();
-            return null;
+            return new AuthResolution(null, true);
         }
 
         $this->session->touchActivity();
-        return $user;
+        return new AuthResolution($user, false);
+    }
+
+    public function resolveCurrentUser(): ?AuthenticatedUser
+    {
+        return $this->resolve()->user;
     }
 }

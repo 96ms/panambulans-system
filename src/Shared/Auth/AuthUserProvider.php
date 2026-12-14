@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Shared\Auth;
 
 use App\Shared\Config\UserRole;
-use PDO;
+use App\Shared\Database\ConnectionProvider;
 
 final readonly class AuthUserProvider
 {
-    public function __construct(private PDO $pdo) {}
+    public function __construct(private ConnectionProvider $db) {}
 
     public function findActiveById(int $id): ?AuthenticatedUser
     {
-        $stmt = $this->pdo->prepare(
+        $stmt = $this->db->pdo()->prepare(
             'SELECT id, username, email, full_name, role, must_change_password, session_version
              FROM users
              WHERE id = :id AND is_active = 1

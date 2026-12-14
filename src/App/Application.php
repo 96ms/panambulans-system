@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\App;
 
+use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use FastRoute\Dispatcher;
@@ -23,7 +24,7 @@ final readonly class Application
     {
         try {
             $httpsRedirect = $this->ctx->httpsEnforcer->enforce($request);
-            if ($httpsRedirect instanceof \App\Shared\Http\Response) {
+            if ($httpsRedirect instanceof Response) {
                 return $httpsRedirect;
             }
 
@@ -35,27 +36,16 @@ final readonly class Application
                 $this->ctx->config->rateLimitGlobalWindowSeconds
             );
 
-            $this->ctx->session->start($request);
-            $currentUser = $this->ctx->authGuard->resolveCurrentUser();
-
             if (!$allowedGlobal) {
                 return $this->ctx->errorRenderer->render(
                     429,
-                    'przekroczles max limit requestow, poczekaj chwile',
-                    $currentUser
+                    'Przekroczono maksymalny limit żądań. Odczekaj chwilę.'
                 );
             }
 
-            if (in_array($request->method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
-                $submittedCsrf = $request->bodyString('_csrf');
-                if (!$this->ctx->csrf->verify($submittedCsrf)) {
-                    return $this->ctx->errorRenderer->render(
-                        403,
-                        'nieprawidlowy token csrf',
-                        $currentUser
-                    );
-                }
-            }
+            $this->ctx->session->start($request);
+            $auth = $this->ctx->authGuard->resolve();
+            $currentUser = $auth->user;
 
             $dispatcher = RouterFactory::createDispatcher($this->ctx);
             $routeInfo = $dispatcher->dispatch($request->method, $request->path);
@@ -68,14 +58,28 @@ final readonly class Application
                 return $this->ctx->errorRenderer->render(405, 'Niedozwolona metoda żądania.', $currentUser);
             }
 
-            $definition = $routeInfo[1];
+            $definition = $routeInfo[1] ?? null;
             if (!$definition instanceof RouteDefinition) {
                 return $this->ctx->errorRenderer->render(500, 'Błąd konfiguracji routingu.', $currentUser);
             }
 
+            $isMutatingMethod = in_array($request->method, ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+
             if ($definition->requiresAuth) {
-                if (!$currentUser instanceof \App\Shared\Auth\AuthenticatedUser) {
+                if (!$currentUser instanceof AuthenticatedUser) {
+                    if ($auth->sessionExpired) {
+                        $this->ctx->session->start($request);
+                        $this->ctx->session->flashError('Sesja wygasła. Zaloguj się ponownie.');
+                    }
                     return Response::redirect($this->ctx->url->to('/login'));
+                }
+
+                if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyString('_csrf'))) {
+                    return $this->ctx->errorRenderer->render(
+                        403,
+                        'Nieprawidłowy lub wygasły token bezpieczeństwa CSRF.',
+                        $currentUser
+                    );
                 }
 
                 if ($currentUser->mustChangePassword && !in_array($request->path, ['/account/password', '/logout'], true)) {
@@ -86,11 +90,26 @@ final readonly class Application
                 if (!$currentUser->hasRole(...$definition->allowedRoles)) {
                     return $this->ctx->errorRenderer->render(403, 'Nie masz uprawnień do wykonania tej operacji.', $currentUser);
                 }
+
+                $vars = is_array($routeInfo[2] ?? null) ? $routeInfo[2] : [];
+                $handler = $definition->handler;
+                $response = $handler($request, $currentUser, $vars);
+                return $response instanceof Response
+                    ? $response
+                    : $this->ctx->errorRenderer->render(500, 'Nieprawidłowa odpowiedź.', $currentUser);
+            }
+
+            if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyString('_csrf'))) {
+                return $this->ctx->errorRenderer->render(
+                    403,
+                    'Nieprawidłowy lub wygasły token bezpieczeństwa CSRF.',
+                    $currentUser
+                );
             }
 
             $vars = is_array($routeInfo[2] ?? null) ? $routeInfo[2] : [];
             $handler = $definition->handler;
-            $response = $handler($request, $currentUser, $vars);
+            $response = $handler($request, $vars);
             return $response instanceof Response
                 ? $response
                 : $this->ctx->errorRenderer->render(500, 'Nieprawidłowa odpowiedź.', $currentUser);

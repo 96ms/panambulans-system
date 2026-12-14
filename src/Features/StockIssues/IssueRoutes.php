@@ -21,12 +21,12 @@ final class IssueRoutes
         $allRoles = [UserRole::Admin, UserRole::Storekeeper, UserRole::Cleaner];
 
         $ctrl = static fn(): IssueController => new IssueController(
-            new IssueRepository($ctx->pdo),
-            new AmbulanceRepository($ctx->pdo),
-            new ProductRepository($ctx->pdo),
-            new CreateIssueHandler($ctx->pdo),
-            new UpdateIssueHandler($ctx->pdo, $ctx->config),
-            new CancelIssueHandler($ctx->pdo, $ctx->config),
+            new IssueRepository($ctx->db->pdo()),
+            new AmbulanceRepository($ctx->db->pdo()),
+            new ProductRepository($ctx->db->pdo()),
+            new CreateIssueHandler($ctx->db->pdo()),
+            new UpdateIssueHandler($ctx->db->pdo(), $ctx->config),
+            new CancelIssueHandler($ctx->db->pdo(), $ctx->config),
             $ctx->config,
             $ctx->renderer,
             $ctx->errorRenderer,
@@ -34,11 +34,11 @@ final class IssueRoutes
             $ctx->url,
         );
 
-        $r->addRoute('GET', '/issues', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
-        $r->addRoute('POST', '/issues', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->create($req, $u)));
-        $r->addRoute('GET', '/issues/{id:\d+}/edit', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/issues/{id:\d+}/edit', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/issues/{id:\d+}/cancel', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->cancel($req, $u, (int) $v['id'])));
-        $r->addRoute('GET', '/issues/{id:\d+}/audit', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/issues', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
+        $r->addRoute('POST', '/issues', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->create($req, $u)));
+        $r->addRoute('GET', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, (int) $v['id'])));
+        $r->addRoute('POST', '/issues/{id:\d+}/edit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, (int) $v['id'])));
+        $r->addRoute('POST', '/issues/{id:\d+}/cancel', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->cancel($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/issues/{id:\d+}/audit', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, (int) $v['id'])));
     }
 }

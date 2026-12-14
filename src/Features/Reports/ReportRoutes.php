@@ -24,19 +24,19 @@ final class ReportRoutes
 
         $ctrl = static fn(): ReportController => new ReportController(
             $ctx->config,
-            new ReportRepository($ctx->pdo),
-            new AmbulanceRepository($ctx->pdo),
-            new ProductRepository($ctx->pdo),
-            new AdminUserRepository($ctx->pdo),
+            new ReportRepository($ctx->db->pdo()),
+            new AmbulanceRepository($ctx->db->pdo()),
+            new ProductRepository($ctx->db->pdo()),
+            new AdminUserRepository($ctx->db->pdo()),
             new CsvExporter($ctx->config),
             new PdfExporter($ctx->config, $ctx->renderer),
             $ctx->renderer,
         );
 
-        $r->addRoute('GET', '/reports', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
-        $r->addRoute('GET', '/reports/monthly', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->monthly($req, $u)));
-        $r->addRoute('GET', '/reports/ambulances', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->ambulances($req, $u)));
-        $r->addRoute('GET', '/reports/issues', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->issues($req, $u)));
-        $r->addRoute('GET', '/reports/cleaning', new RouteDefinition(true, $adminOnly, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->cleaning($req, $u)));
+        $r->addRoute('GET', '/reports', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
+        $r->addRoute('GET', '/reports/monthly', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->monthly($req, $u)));
+        $r->addRoute('GET', '/reports/ambulances', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->ambulances($req, $u)));
+        $r->addRoute('GET', '/reports/issues', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->issues($req, $u)));
+        $r->addRoute('GET', '/reports/cleaning', RouteDefinition::authenticated($adminOnly, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->cleaning($req, $u)));
     }
 }

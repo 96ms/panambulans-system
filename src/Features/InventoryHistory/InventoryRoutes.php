@@ -26,8 +26,8 @@ final class InventoryRoutes
         $adminAndStore = [UserRole::Admin, UserRole::Storekeeper];
 
         $productCtrl = static fn(): ProductController => new ProductController(
-            new ProductRepository($ctx->pdo),
-            new DictionaryRepository($ctx->pdo),
+            new ProductRepository($ctx->db->pdo()),
+            new DictionaryRepository($ctx->db->pdo()),
             $ctx->config,
             $ctx->renderer,
             $ctx->errorRenderer,
@@ -36,9 +36,9 @@ final class InventoryRoutes
         );
 
         $receiptCtrl = static fn(): ReceiptController => new ReceiptController(
-            new ReceiptRepository($ctx->pdo),
-            new ProductRepository($ctx->pdo),
-            new ReceiptHandler($ctx->pdo, $ctx->config),
+            new ReceiptRepository($ctx->db->pdo()),
+            new ProductRepository($ctx->db->pdo()),
+            new ReceiptHandler($ctx->db->pdo(), $ctx->config),
             $ctx->config,
             $ctx->renderer,
             $ctx->session,
@@ -46,20 +46,20 @@ final class InventoryRoutes
         );
 
         $historyCtrl = static fn(): InventoryHistoryController => new InventoryHistoryController(
-            new InventoryHistoryRepository($ctx->pdo),
-            new ProductRepository($ctx->pdo),
+            new InventoryHistoryRepository($ctx->db->pdo()),
+            new ProductRepository($ctx->db->pdo()),
             $ctx->config,
             $ctx->renderer,
         );
 
-        $r->addRoute('GET', '/products', new RouteDefinition(true, $allRoles, fn(Request $req, ?AuthenticatedUser $u): Response => $productCtrl()->index($req, $u)));
-        $r->addRoute('GET', '/products/create', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $productCtrl()->showCreateForm($req, $u)));
-        $r->addRoute('POST', '/products/create', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $productCtrl()->create($req, $u)));
-        $r->addRoute('GET', '/products/{id:\d+}/edit', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $productCtrl()->showEditForm($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/products/{id:\d+}/edit', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $productCtrl()->update($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/products', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->index($req, $u)));
+        $r->addRoute('GET', '/products/create', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->showCreateForm($req, $u)));
+        $r->addRoute('POST', '/products/create', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->create($req, $u)));
+        $r->addRoute('GET', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->showEditForm($req, $u, (int) $v['id'])));
+        $r->addRoute('POST', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->update($req, $u, (int) $v['id'])));
 
-        $r->addRoute('GET', '/receipts', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $receiptCtrl()->index($req, $u)));
-        $r->addRoute('POST', '/receipts', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $receiptCtrl()->create($req, $u)));
-        $r->addRoute('GET', '/inventory/history', new RouteDefinition(true, $adminAndStore, fn(Request $req, ?AuthenticatedUser $u): Response => $historyCtrl()->index($req, $u)));
+        $r->addRoute('GET', '/receipts', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $receiptCtrl()->index($req, $u)));
+        $r->addRoute('POST', '/receipts', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $receiptCtrl()->create($req, $u)));
+        $r->addRoute('GET', '/inventory/history', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $historyCtrl()->index($req, $u)));
     }
 }

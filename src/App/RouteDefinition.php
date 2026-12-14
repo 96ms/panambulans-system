@@ -8,9 +8,19 @@ use Closure;
 
 final readonly class RouteDefinition
 {
-    public function __construct(
+    private function __construct(
         public bool $requiresAuth,
         public array $allowedRoles,
         public Closure $handler,
     ) {}
+
+    public static function public(Closure $handler): self
+    {
+        return new self(false, [], $handler);
+    }
+
+    public static function authenticated(array $allowedRoles, Closure $handler): self
+    {
+        return new self(true, $allowedRoles, $handler);
+    }
 }

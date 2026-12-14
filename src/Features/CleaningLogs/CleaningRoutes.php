@@ -20,9 +20,9 @@ final class CleaningRoutes
         $adminAndCleaner = [UserRole::Admin, UserRole::Cleaner];
 
         $ctrl = static fn(): CleaningLogController => new CleaningLogController(
-            new CleaningLogRepository($ctx->pdo),
-            new AmbulanceRepository($ctx->pdo),
-            new CleaningLogHandler($ctx->pdo, $ctx->config, new DurationCalculator($ctx->config->cleaningMaxDurationMinutes)),
+            new CleaningLogRepository($ctx->db->pdo()),
+            new AmbulanceRepository($ctx->db->pdo()),
+            new CleaningLogHandler($ctx->db->pdo(), $ctx->config, new DurationCalculator($ctx->config->cleaningMaxDurationMinutes)),
             $ctx->config,
             $ctx->renderer,
             $ctx->errorRenderer,
@@ -30,11 +30,11 @@ final class CleaningRoutes
             $ctx->url,
         );
 
-        $r->addRoute('GET', '/cleaning', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
-        $r->addRoute('GET', '/cleaning/create', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->showCreateForm($req, $u)));
-        $r->addRoute('POST', '/cleaning/create', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u): Response => $ctrl()->create($req, $u)));
-        $r->addRoute('GET', '/cleaning/{id:\d+}/edit', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/cleaning/{id:\d+}/edit', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, (int) $v['id'])));
-        $r->addRoute('GET', '/cleaning/{id:\d+}/audit', new RouteDefinition(true, $adminAndCleaner, fn(Request $req, ?AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/cleaning', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));
+        $r->addRoute('GET', '/cleaning/create', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->showCreateForm($req, $u)));
+        $r->addRoute('POST', '/cleaning/create', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->create($req, $u)));
+        $r->addRoute('GET', '/cleaning/{id:\d+}/edit', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->showEditForm($req, $u, (int) $v['id'])));
+        $r->addRoute('POST', '/cleaning/{id:\d+}/edit', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->update($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/cleaning/{id:\d+}/audit', RouteDefinition::authenticated($adminAndCleaner, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $ctrl()->audit($req, $u, (int) $v['id'])));
     }
 }
