@@ -8,10 +8,10 @@ use App\App\AppContext;
 use App\App\Application;
 use App\Features\Auth\Login\LoginHandler;
 use App\Features\Auth\Login\LoginInput;
-use App\Features\Auth\Login\LoginRepository;
-use App\Shared\Database\ConnectionProvider;
+use App\Features\Auth\Login\LoginUserRepositoryInterface;
+use App\Shared\Config\AppConfig;
 use App\Shared\Http\Request;
-use PDO;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tests\TestConfigFactory;
 
@@ -20,87 +20,13 @@ final class LoginAndSessionLifecycleTest extends TestCase
     public function testGlobalRateLimitReturns429WithoutOpeningDatabase(): void
     {
         $rlDir = sys_get_temp_dir() . '/app_rl_' . bin2hex(random_bytes(4));
-        $config = TestConfigFactory::create([
-            'app' => ['require_https' => false],
-            'paths' => ['ratelimit' => $rlDir],
-            'rate_limit' => ['global_max_requests' => 10, 'global_window_seconds' => 60],
-            'db' => ['host' => 'nonexistent.invalid', 'port' => 65000],
-        ]);
-        $configWithLocalRl = new \App\Shared\Config\AppConfig(
-            rootPath: $config->rootPath,
-            appName: $config->appName,
-            env: $config->env,
-            debug: $config->debug,
-            appUrl: $config->appUrl,
-            basePath: $config->basePath,
-            timezone: $config->timezone,
-            requireHttps: $config->requireHttps,
-            trustProxyHeaders: $config->trustProxyHeaders,
-            trustedProxies: $config->trustedProxies,
-            paginationPerPage: $config->paginationPerPage,
-            cleaningMaxDurationMinutes: $config->cleaningMaxDurationMinutes,
-            templatesPath: $config->templatesPath,
-            logsPath: $config->logsPath,
-            logFile: $config->logFile,
-            sessionsPath: $config->sessionsPath,
-            rateLimitPath: $rlDir,
-            dbHost: $config->dbHost,
-            dbPort: $config->dbPort,
-            dbDatabase: $config->dbDatabase,
-            dbUsername: $config->dbUsername,
-            dbPassword: $config->dbPassword,
-            dbCharset: $config->dbCharset,
-            sessionName: $config->sessionName,
-            sessionIdleTimeoutSeconds: $config->sessionIdleTimeoutSeconds,
-            passwordAlgo: $config->passwordAlgo,
-            argon2MemoryCost: $config->argon2MemoryCost,
-            argon2TimeCost: $config->argon2TimeCost,
-            argon2Threads: $config->argon2Threads,
-            bcryptCost: $config->bcryptCost,
-            passwordMinLength: $config->passwordMinLength,
-            passwordMaxBytesArgon2: $config->passwordMaxBytesArgon2,
-            passwordMaxBytesBcrypt: $config->passwordMaxBytesBcrypt,
-            passwordFragmentMinLength: $config->passwordFragmentMinLength,
-            passwordPwnedMode: $config->passwordPwnedMode,
-            hibpApiBaseUrl: $config->hibpApiBaseUrl,
-            hibpUserAgent: $config->hibpUserAgent,
-            hibpTimeoutSeconds: $config->hibpTimeoutSeconds,
-            weakPasswords: $config->weakPasswords,
-            hstsMaxAge: $config->hstsMaxAge,
-            cspPolicy: $config->cspPolicy,
-            rateLimitGlobalMaxRequests: 10,
-            rateLimitGlobalWindowSeconds: 60,
-            rateLimitLoginMaxAttempts: $config->rateLimitLoginMaxAttempts,
-            rateLimitLoginWindowSeconds: $config->rateLimitLoginWindowSeconds,
-            rateLimitLoginIpMaxAttempts: $config->rateLimitLoginIpMaxAttempts,
-            rateLimitGcProbabilityPercent: 0,
-            rateLimitFileTtlSeconds: $config->rateLimitFileTtlSeconds,
-            usernameMinLength: $config->usernameMinLength,
-            usernameMaxLength: $config->usernameMaxLength,
-            fullNameMinLength: $config->fullNameMinLength,
-            fullNameMaxLength: $config->fullNameMaxLength,
-            emailMaxLength: $config->emailMaxLength,
-            shortTextMaxLength: $config->shortTextMaxLength,
-            longTextMaxLength: $config->longTextMaxLength,
-            reportMinYear: $config->reportMinYear,
-            reportMaxYear: $config->reportMaxYear,
-            csvDelimiter: $config->csvDelimiter,
-            csvEnclosure: $config->csvEnclosure,
-            exportMaxCsvRows: $config->exportMaxCsvRows,
-            exportMaxPdfRows: $config->exportMaxPdfRows,
-            pdfFont: $config->pdfFont,
-            pdfPaper: $config->pdfPaper,
-            pdfOrientation: $config->pdfOrientation,
-            issueReportDisclaimer: $config->issueReportDisclaimer,
-            cleaningReportDisclaimer: $config->cleaningReportDisclaimer,
-        );
+        $config = $this->createConfigWithTempRateLimit($rlDir);
+        $ctx = new AppContext($config);
 
-        $ctx = new AppContext($configWithLocalRl);
         for ($i = 0; $i < 10; $i++) {
             $ctx->rateLimiter->hit('global_ip', '203.0.113.55', 10, 60);
         }
 
-        $_SESSION = [];
         $app = new Application($ctx);
         $response = $app->handle(new Request('GET', '/login', [], [], ['REMOTE_ADDR' => '203.0.113.55'], []));
 
@@ -109,79 +35,195 @@ final class LoginAndSessionLifecycleTest extends TestCase
         @rmdir($rlDir);
     }
 
+    #[RunInSeparateProcess]
     public function testExpiredSessionOnProtectedPostRedirectsToLoginInsteadOfCsrf403(): void
     {
-        $pdo = $this->createSqliteUsersPdo();
-        $config = TestConfigFactory::create([
-            'app' => ['require_https' => false],
-        ]);
-        $ctx = new AppContext($config, new ConnectionProvider($config, $pdo));
+        $rlDir = sys_get_temp_dir() . '/app_rl_' . bin2hex(random_bytes(4));
+        $config = $this->createConfigWithTempRateLimit($rlDir);
+        $ctx = new AppContext($config);
         $app = new Application($ctx);
 
-        $_SESSION = [
-            '_auth_user_id' => 1,
-            '_auth_session_version' => 1,
-            '_auth_last_activity' => time() - 7200,
-        ];
+        $postRequest = new Request('POST', '/issues', [], ['_csrf' => 'expired_or_missing'], ['REMOTE_ADDR' => '192.0.2.90'], []);
+        $ctx->session->start($postRequest);
+        $_SESSION['_auth_user_id'] = 1;
+        $_SESSION['_auth_session_version'] = 1;
+        $_SESSION['_auth_last_activity'] = time() - 7200;
 
-        $response = $app->handle(new Request('POST', '/issues', [], ['_csrf' => 'expired_or_missing'], ['REMOTE_ADDR' => '192.0.2.90'], []));
+        $response = $app->handle($postRequest);
 
         self::assertSame(302, $response->statusCode);
         self::assertSame('/login', $response->headers['Location'] ?? null);
         self::assertSame('Sesja wygasła. Zaloguj się ponownie.', $ctx->session->pullFlashError());
+
+        $ctx->rateLimiter->clear('global_ip', '192.0.2.90');
+        @rmdir($rlDir);
     }
 
-    public function testLoginHandlerHandlesUnknownAndActiveAccountsSafely(): void
+    #[RunInSeparateProcess]
+    public function testInvalidCsrfOnPublicLoginPostReturns403(): void
     {
-        $pdo = $this->createSqliteUsersPdo();
-        $config = TestConfigFactory::create([
-            'app' => ['require_https' => false],
-        ]);
-        $ctx = new AppContext($config, new ConnectionProvider($config, $pdo));
-        $hash = $ctx->passwordHasher->hash('bardzo bezpieczne haslo testowe 123');
-        $pdo->prepare(
-            "INSERT INTO users (id, username, email, full_name, password_hash, role, is_active, must_change_password, session_version)
-             VALUES (1, 'jan.test', 'jan@local.test', 'Jan Test', :hash, 'admin', 1, 0, 1)"
-        )->execute(['hash' => $hash]);
+        $rlDir = sys_get_temp_dir() . '/app_rl_' . bin2hex(random_bytes(4));
+        $config = $this->createConfigWithTempRateLimit($rlDir);
+        $ctx = new AppContext($config);
+        $app = new Application($ctx);
 
-        $_SESSION = [];
+        $response = $app->handle(new Request('POST', '/login', [], ['_csrf' => 'invalid_token'], ['REMOTE_ADDR' => '192.0.2.92'], []));
+
+        self::assertSame(403, $response->statusCode);
+
+        $ctx->rateLimiter->clear('global_ip', '192.0.2.92');
+        @rmdir($rlDir);
+    }
+
+    #[RunInSeparateProcess]
+    public function testLoginHandlerHandlesUnknownInactiveAndActiveAccountsSafely(): void
+    {
+        $rlDir = sys_get_temp_dir() . '/app_rl_' . bin2hex(random_bytes(4));
+        $config = $this->createConfigWithTempRateLimit($rlDir);
+        $ctx = new AppContext($config);
+        $validHash = $ctx->passwordHasher->hash('bardzo bezpieczne haslo testowe 123');
+
+        $repo = new class ($validHash) implements LoginUserRepositoryInterface {
+            public string $updatedHash = '';
+
+            public function __construct(private string $validHash) {}
+
+            public function findByIdentifier(string $identifier): ?array
+            {
+                return match (mb_strtolower($identifier, 'UTF-8')) {
+                    'jan.test', 'jan@local.test' => [
+                        'id' => 1,
+                        'username' => 'jan.test',
+                        'email' => 'jan@local.test',
+                        'full_name' => 'Jan Test',
+                        'password_hash' => $this->validHash,
+                        'role' => 'admin',
+                        'is_active' => 1,
+                        'must_change_password' => 0,
+                        'session_version' => 1,
+                    ],
+                    'nieaktywny' => [
+                        'id' => 2,
+                        'username' => 'nieaktywny',
+                        'email' => 'nieaktywny@local.test',
+                        'full_name' => 'Nieaktywny',
+                        'password_hash' => $this->validHash,
+                        'role' => 'cleaner',
+                        'is_active' => 0,
+                        'must_change_password' => 0,
+                        'session_version' => 1,
+                    ],
+                    default => null,
+                };
+            }
+
+            public function updatePasswordHash(int $userId, string $newHash): void
+            {
+                $this->updatedHash = $newHash;
+            }
+        };
+
+        $ctx->session->start(new Request('POST', '/login', [], [], ['REMOTE_ADDR' => '192.0.2.91'], []));
         $handler = new LoginHandler(
             $config,
-            new LoginRepository($pdo),
+            $repo,
             $ctx->passwordHasher,
             $ctx->rateLimiter,
             $ctx->session,
             $ctx->csrf,
         );
 
-        $fail = $handler->handle(new LoginInput('nieistniejacy', 'losowe haslo 12345'), '192.0.2.91');
-        self::assertFalse($fail->success);
-        self::assertFalse($fail->rateLimited);
+        $unknown = $handler->handle(new LoginInput('nieistniejacy', 'losowe haslo 12345'), '192.0.2.91');
+        self::assertFalse($unknown->success);
+        self::assertFalse($unknown->rateLimited);
+
+        $inactive = $handler->handle(new LoginInput('nieaktywny', 'bardzo bezpieczne haslo testowe 123'), '192.0.2.91');
+        self::assertFalse($inactive->success);
 
         $ok = $handler->handle(new LoginInput('jan.test', 'bardzo bezpieczne haslo testowe 123'), '192.0.2.91');
         self::assertTrue($ok->success);
         self::assertSame(1, $ctx->session->userId());
+
+        $ctx->rateLimiter->clear('login_ip', '192.0.2.91');
+        $ctx->rateLimiter->clear('login_account', '192.0.2.91|nieistniejacy');
+        $ctx->rateLimiter->clear('login_account', '192.0.2.91|nieaktywny');
+        @rmdir($rlDir);
     }
 
-    private function createSqliteUsersPdo(): PDO
+    private function createConfigWithTempRateLimit(string $rlDir): AppConfig
     {
-        $pdo = new PDO('sqlite::memory:', null, null, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        $base = TestConfigFactory::create([
+            'app' => ['require_https' => false],
+            'db' => ['host' => 'nonexistent.invalid', 'port' => 65000],
         ]);
-        $pdo->exec(
-            'CREATE TABLE users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE,
-                email TEXT NOT NULL UNIQUE,
-                full_name TEXT NOT NULL,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1,
-                must_change_password INTEGER NOT NULL DEFAULT 0,
-                session_version INTEGER NOT NULL DEFAULT 1
-            )'
+
+        return new AppConfig(
+            rootPath: $base->rootPath,
+            appName: $base->appName,
+            env: $base->env,
+            debug: $base->debug,
+            appUrl: $base->appUrl,
+            basePath: $base->basePath,
+            timezone: $base->timezone,
+            requireHttps: $base->requireHttps,
+            trustProxyHeaders: $base->trustProxyHeaders,
+            trustedProxies: $base->trustedProxies,
+            paginationPerPage: $base->paginationPerPage,
+            cleaningMaxDurationMinutes: $base->cleaningMaxDurationMinutes,
+            templatesPath: $base->templatesPath,
+            logsPath: $base->logsPath,
+            logFile: $base->logFile,
+            sessionsPath: $base->sessionsPath,
+            rateLimitPath: $rlDir,
+            dbHost: $base->dbHost,
+            dbPort: $base->dbPort,
+            dbDatabase: $base->dbDatabase,
+            dbUsername: $base->dbUsername,
+            dbPassword: $base->dbPassword,
+            dbCharset: $base->dbCharset,
+            sessionName: $base->sessionName,
+            sessionIdleTimeoutSeconds: $base->sessionIdleTimeoutSeconds,
+            passwordAlgo: $base->passwordAlgo,
+            argon2MemoryCost: $base->argon2MemoryCost,
+            argon2TimeCost: $base->argon2TimeCost,
+            argon2Threads: $base->argon2Threads,
+            bcryptCost: $base->bcryptCost,
+            passwordMinLength: $base->passwordMinLength,
+            passwordMaxBytesArgon2: $base->passwordMaxBytesArgon2,
+            passwordMaxBytesBcrypt: $base->passwordMaxBytesBcrypt,
+            passwordFragmentMinLength: $base->passwordFragmentMinLength,
+            passwordPwnedMode: $base->passwordPwnedMode,
+            hibpApiBaseUrl: $base->hibpApiBaseUrl,
+            hibpUserAgent: $base->hibpUserAgent,
+            hibpTimeoutSeconds: $base->hibpTimeoutSeconds,
+            weakPasswords: $base->weakPasswords,
+            hstsMaxAge: $base->hstsMaxAge,
+            cspPolicy: $base->cspPolicy,
+            rateLimitGlobalMaxRequests: 10,
+            rateLimitGlobalWindowSeconds: 60,
+            rateLimitLoginMaxAttempts: $base->rateLimitLoginMaxAttempts,
+            rateLimitLoginWindowSeconds: $base->rateLimitLoginWindowSeconds,
+            rateLimitLoginIpMaxAttempts: $base->rateLimitLoginIpMaxAttempts,
+            rateLimitGcProbabilityPercent: 0,
+            rateLimitFileTtlSeconds: $base->rateLimitFileTtlSeconds,
+            usernameMinLength: $base->usernameMinLength,
+            usernameMaxLength: $base->usernameMaxLength,
+            fullNameMinLength: $base->fullNameMinLength,
+            fullNameMaxLength: $base->fullNameMaxLength,
+            emailMaxLength: $base->emailMaxLength,
+            shortTextMaxLength: $base->shortTextMaxLength,
+            longTextMaxLength: $base->longTextMaxLength,
+            reportMinYear: $base->reportMinYear,
+            reportMaxYear: $base->reportMaxYear,
+            csvDelimiter: $base->csvDelimiter,
+            csvEnclosure: $base->csvEnclosure,
+            exportMaxCsvRows: $base->exportMaxCsvRows,
+            exportMaxPdfRows: $base->exportMaxPdfRows,
+            pdfFont: $base->pdfFont,
+            pdfPaper: $base->pdfPaper,
+            pdfOrientation: $base->pdfOrientation,
+            issueReportDisclaimer: $base->issueReportDisclaimer,
+            cleaningReportDisclaimer: $base->cleaningReportDisclaimer,
         );
-        return $pdo;
     }
 }

@@ -19,13 +19,13 @@ final readonly class AuthGuard
         }
 
         if ($this->session->isIdleExpired()) {
-            $this->session->logout();
+            $this->session->invalidate();
             return new AuthResolution(null, true);
         }
 
         $user = $this->userProvider->findActiveById($userId);
         if (!$user instanceof AuthenticatedUser || $user->sessionVersion !== $this->session->sessionVersion()) {
-            $this->session->logout();
+            $this->session->invalidate();
             return new AuthResolution(null, true);
         }
 

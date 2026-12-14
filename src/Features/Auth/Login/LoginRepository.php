@@ -6,7 +6,7 @@ namespace App\Features\Auth\Login;
 
 use PDO;
 
-final readonly class LoginRepository
+final readonly class LoginRepository implements LoginUserRepositoryInterface
 {
     public function __construct(private PDO $pdo) {}
 

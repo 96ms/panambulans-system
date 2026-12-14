@@ -14,7 +14,7 @@ final readonly class LoginHandler
 {
     public function __construct(
         private AppConfig $config,
-        private LoginRepository $repository,
+        private LoginUserRepositoryInterface $repository,
         private PasswordHasher $passwordHasher,
         private FileRateLimiter $rateLimiter,
         private SessionManager $session,

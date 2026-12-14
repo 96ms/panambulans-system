@@ -64,10 +64,20 @@ final class SessionManager
 
     public function login(int $userId, int $sessionVersion): void
     {
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $_SESSION[self::KEY_USER_ID] = $userId;
         $_SESSION[self::KEY_SESSION_VERSION] = $sessionVersion;
         $_SESSION[self::KEY_LAST_ACTIVITY] = time();
+    }
+
+    public function invalidate(): void
+    {
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
     }
 
     public function isIdleExpired(): bool

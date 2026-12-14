@@ -14,13 +14,19 @@ final class PasswordPolicyAndHashingTest extends TestCase
 {
     public function testRejectsShortAndWeakPasswordsAndAcceptsLongPassphrase(): void
     {
-        $config = TestConfigFactory::create();
+        $config = TestConfigFactory::create([
+            'security' => [
+                'weak_passwords' => ['haslo1234567', 'admin1234567'],
+            ],
+        ]);
         $validator = new PasswordPolicyValidator($config, new HibpClient($config));
 
         self::assertNotEmpty($validator->validate('test123', []));
         self::assertNotEmpty($validator->validate('haslo1234567', []));
+        self::assertNotEmpty($validator->validate('000000000000', []));
+        self::assertNotEmpty($validator->validate('123456789012', []));
         self::assertNotEmpty($validator->validate('jan.kowalski.88', ['jan.kowalski']));
-        self::assertSame([], $validator->validate('bezpieczna fraza maselko 2026', ['jan.kowalski']));
+        self::assertSame([], $validator->validate('bezpieczna fraza ratownictwa 2026', ['jan.kowalski']));
     }
 
     public function testHashesAndVerifiesWithArgon2id(): void

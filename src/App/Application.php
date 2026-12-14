@@ -68,7 +68,6 @@ final readonly class Application
             if ($definition->requiresAuth) {
                 if (!$currentUser instanceof AuthenticatedUser) {
                     if ($auth->sessionExpired) {
-                        $this->ctx->session->start($request);
                         $this->ctx->session->flashError('Sesja wygasła. Zaloguj się ponownie.');
                     }
                     return Response::redirect($this->ctx->url->to('/login'));
