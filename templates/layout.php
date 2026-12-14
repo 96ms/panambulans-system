@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $e($pageTitle) ?></title>
+    <link rel="stylesheet" href="<?= $e($url('/assets/app.css')) ?>">
+    <script src="<?= $e($url('/assets/app.js')) ?>" defer></script>
 </head>
 <body>
     <header>
