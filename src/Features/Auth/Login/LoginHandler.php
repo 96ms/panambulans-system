@@ -32,7 +32,7 @@ final readonly class LoginHandler
             $this->config->rateLimitLoginIpMaxAttempts,
             $this->config->rateLimitLoginWindowSeconds
         )) {
-            return new LoginResult(false, true, 'Zbyt wiel prob logowania z tego adresu ip');
+            return new LoginResult(false, true, 'Zbyt wiele prób logowania z tego adresu IP.');
         }
 
         if ($this->rateLimiter->tooManyAttempts(
@@ -41,24 +41,25 @@ final readonly class LoginHandler
             $this->config->rateLimitLoginMaxAttempts,
             $this->config->rateLimitLoginWindowSeconds
         )) {
-            return new LoginResult(false, true, 'zbyt wiele nieudanych prob logowania');
+            return new LoginResult(false, true, 'Zbyt wiele nieudanych prób logowania.');
         }
 
         if ($identifier === '' || $input->password === '') {
             $this->recordFailure($clientIp, $normalizedKey);
-            return new LoginResult(false, false, 'podaj login lub email i haslo');
+            return new LoginResult(false, false, 'Podaj login lub adres e-mail oraz hasło.');
         }
 
         $userRow = $this->repository->findByIdentifier($identifier);
         if ($userRow === null || ((int) $userRow['is_active']) !== 1) {
+            $this->passwordHasher->verifyDummy($input->password);
             $this->recordFailure($clientIp, $normalizedKey);
-            return new LoginResult(false, false, 'nieprawidlowy emial, login lub haslo');
+            return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 
         $hash = (string) $userRow['password_hash'];
         if (!$this->passwordHasher->verify($input->password, $hash)) {
             $this->recordFailure($clientIp, $normalizedKey);
-            return new LoginResult(false, false, 'nieprawidlowy email login lub haslo');
+            return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 
         $userId = (int) $userRow['id'];

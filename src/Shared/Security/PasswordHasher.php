@@ -10,7 +10,9 @@ use RuntimeException;
 
 final readonly class PasswordHasher
 {
-    // why php doesnt have lombok :/
+    private const string DUMMY_ARGON2ID_HASH = '$argon2id$v=19$m=65536,t=4,p=1$c29tZXNhbHQxMjM0NTY3OA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    private const string DUMMY_BCRYPT_HASH = '$2y$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234';
+
     public function __construct(private AppConfig $config) {}
 
     public function hash(string $plainPassword): string
@@ -26,6 +28,16 @@ final readonly class PasswordHasher
     public function verify(string $plainPassword, string $hash): bool
     {
         return password_verify($plainPassword, $hash);
+    }
+
+    public function verifyDummy(string $plainPassword): void
+    {
+        $dummy = match ($this->config->passwordAlgo) {
+            PasswordHashAlgorithm::Argon2id => self::DUMMY_ARGON2ID_HASH,
+            PasswordHashAlgorithm::Bcrypt => self::DUMMY_BCRYPT_HASH,
+        };
+
+        password_verify($plainPassword, $dummy);
     }
 
     public function needsRehash(string $hash): bool

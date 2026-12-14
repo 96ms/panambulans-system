@@ -15,42 +15,41 @@ final readonly class PasswordPolicyValidator
         private HibpClient $hibpClient,
     ) {}
 
-    // char count, maks bytes, without name/surname etc, hibp, local check, symbol, number
     public function validate(string $password, array $forbiddenFragments = []): array
     {
         $errors = [];
         $length = mb_strlen($password, 'UTF-8');
 
         if ($length < $this->config->passwordMinLength) {
-            $errors[] = sprintf('Haslo musi miec co najmniej %d znakow', $this->config->passwordMinLength);
+            $errors[] = sprintf('Hasło musi mieć co najmniej %d znaków.', $this->config->passwordMinLength);
         }
 
-        $maxLength = $this->config->passwordAlgo === PasswordHashAlgorithm::Bcrypt
+        $maxBytes = $this->config->passwordAlgo === PasswordHashAlgorithm::Bcrypt
             ? $this->config->passwordMaxBytesBcrypt
             : $this->config->passwordMaxBytesArgon2;
-        if (strlen($password) > $maxLength) {
-            $errors[] = sprintf('Haslo nie moze przekraczac %d dla wybranego algorytmu', $maxLength);
+        if (strlen($password) > $maxBytes) {
+            $errors[] = sprintf('Hasło nie może przekraczać %d bajtów dla wybranego algorytmu.', $maxBytes);
         }
 
         if (trim($password) === '') {
-            $errors[] = 'Haslo nie moze skladac sie wylacznie z bialych znakow';
+            $errors[] = 'Hasło nie może składać się wyłącznie z białych znaków.';
         }
 
         $lowerPassword = mb_strtolower($password, 'UTF-8');
         foreach ($forbiddenFragments as $fragment) {
             $clean = mb_strtolower(trim((string) $fragment), 'UTF-8');
             if (mb_strlen($clean, 'UTF-8') >= $this->config->passwordFragmentMinLength && str_contains($lowerPassword, $clean)) {
-                $errors[] = 'Haslo nie moze zawierac Twojego loginu, adresu e-mail ani imienia/nazwiska';
+                $errors[] = 'Hasło nie może zawierać Twojego loginu, adresu e-mail ani imienia/nazwiska.';
                 break;
             }
         }
 
         if ($this->isWeakLocal($lowerPassword)) {
-            $errors[] = 'Wybrane haslo jest zbyt banalne lub znajduje sie na liscie popularnych hasel';
+            $errors[] = 'Wybrane hasło jest zbyt słabe lub znajduje się na liście popularnych haseł.';
         } elseif ($this->config->passwordPwnedMode === PwnedCheckMode::Hibp) {
             $compromised = $this->hibpClient->isCompromised($password);
             if ($compromised === true) {
-                $errors[] = 'To haslo pojawilo się w znanych wyciekach danych. Wybierz inne haslo lub fraze';
+                $errors[] = 'To hasło pojawiło się w znanych wyciekach danych. Wybierz inne hasło lub frazę.';
             }
         }
 
