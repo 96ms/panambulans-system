@@ -18,9 +18,9 @@ final class PasswordPolicyAndHashingTest extends TestCase
         $validator = new PasswordPolicyValidator($config, new HibpClient($config));
 
         self::assertNotEmpty($validator->validate('test123', []));
-        self::assertNotEmpty($validator->validate('haselko6767', []));
-        self::assertNotEmpty($validator->validate('jan.zbedny.88', ['jan.zbedny']));
-        self::assertSame([], $validator->validate('pisanie testow jest nudne i trudne 66', ['jan.niezbedny']));
+        self::assertNotEmpty($validator->validate('haslo1234567', []));
+        self::assertNotEmpty($validator->validate('jan.kowalski.88', ['jan.kowalski']));
+        self::assertSame([], $validator->validate('bezpieczna fraza maselko 2026', ['jan.kowalski']));
     }
 
     public function testHashesAndVerifiesWithArgon2id(): void
@@ -31,6 +31,6 @@ final class PasswordPolicyAndHashingTest extends TestCase
 
         self::assertStringStartsWith('$argon2id$', $hash);
         self::assertTrue($hasher->verify('bezpieczna fraza do testow 1337', $hash));
-        self::assertFalse($hasher->verify('haselko testowe 2115', $hash));
+        self::assertFalse($hasher->verify('niepoprawne haslo testowe 2026', $hash));
     }
 }
