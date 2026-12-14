@@ -20,7 +20,12 @@ try {
         Dotenv::createImmutable($rootPath)->load();
     }
 
-    $config = AppConfig::fromArray($rootPath, require $rootPath . '/config/app.php');
+    $rawConfig = require $rootPath . '/config/app.php';
+    if (!is_array($rawConfig)) {
+        throw new RuntimeException('Invalid configuration file.');
+    }
+
+    $config = AppConfig::fromArray($rootPath, $rawConfig);
     date_default_timezone_set($config->timezone);
 
     $application = new Application(new AppContext($config));
@@ -45,7 +50,7 @@ try {
     $debug = filter_var($_ENV['APP_DEBUG'] ?? 'false', FILTER_VALIDATE_BOOL);
     $msg = $debug
         ? htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-        : '[!] Wystąpił błąd uruchomienia aplikacji';
+        : 'Wystąpił błąd uruchomienia aplikacji.';
 
     Response::html('<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>500</title></head><body><h1>500: Błąd serwera</h1><p>' . $msg . '</p></body></html>', 500)
         ->send();
