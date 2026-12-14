@@ -18,6 +18,7 @@ final readonly class AppConfig
         public string $timezone,
         public bool $requireHttps,
         public bool $trustProxyHeaders,
+        public array $trustedProxies,
         public int $paginationPerPage,
         public int $cleaningMaxDurationMinutes,
         public string $templatesPath,
@@ -54,6 +55,8 @@ final readonly class AppConfig
         public int $rateLimitLoginMaxAttempts,
         public int $rateLimitLoginWindowSeconds,
         public int $rateLimitLoginIpMaxAttempts,
+        public int $rateLimitGcProbabilityPercent,
+        public int $rateLimitFileTtlSeconds,
         public int $usernameMinLength,
         public int $usernameMaxLength,
         public int $fullNameMinLength,
@@ -65,6 +68,8 @@ final readonly class AppConfig
         public int $reportMaxYear,
         public string $csvDelimiter,
         public string $csvEnclosure,
+        public int $exportMaxCsvRows,
+        public int $exportMaxPdfRows,
         public string $pdfFont,
         public string $pdfPaper,
         public string $pdfOrientation,
@@ -86,13 +91,13 @@ final readonly class AppConfig
 
         $appUrl = trim(self::requireString($app, 'url'));
         if (filter_var($appUrl, FILTER_VALIDATE_URL) === false) {
-            throw new RuntimeException('Invalid APP_URL configuration :/');
+            throw new RuntimeException('Invalid APP_URL configuration.');
         }
 
         $env = self::requireString($app, 'env');
         $dbPassword = self::stringVal($db, 'password');
         if ($env === 'production' && $dbPassword === '') {
-            throw new RuntimeException('DB_PASSWORD cannot be empty in prod bro');
+            throw new RuntimeException('DB_PASSWORD cannot be empty in production.');
         }
 
         $basePath = '/' . trim(self::stringVal($app, 'base_path'), '/');
@@ -100,25 +105,47 @@ final readonly class AppConfig
             $basePath = '';
         }
 
+        $trustedProxiesRaw = $app['trusted_proxies'] ?? [];
+        if (!is_array($trustedProxiesRaw)) {
+            throw new RuntimeException('trusted_proxies configuration must be an array.');
+        }
+        $trustedProxies = array_values(array_filter(
+            array_map(static fn(mixed $v): string => is_scalar($v) ? trim((string) $v) : '', $trustedProxiesRaw),
+            static fn(string $v): bool => $v !== '',
+        ));
+
         $algo = PasswordHashAlgorithm::tryFrom(strtolower(self::stringVal($security, 'password_algo')));
         if ($algo === null) {
-            throw new RuntimeException('Invalid PASSWORD_ALGO configuration use argon2id or bcrypt');
+            throw new RuntimeException('Invalid PASSWORD_ALGO configuration.');
         }
 
         $pwnedMode = PwnedCheckMode::tryFrom(strtolower(self::stringVal($security, 'password_pwned_mode')));
         if ($pwnedMode === null) {
-            throw new RuntimeException('Invalid PASSWORD_PWNED_MODE configuration');
+            throw new RuntimeException('Invalid PASSWORD_PWNED_MODE configuration.');
         }
 
         $minLen = self::intVal($security, 'password_min_length');
         if ($minLen < 12) {
-            throw new RuntimeException('PASSWORD_MIN_LENGTH must be at least 12 :/');
+            throw new RuntimeException('PASSWORD_MIN_LENGTH must be at least 12.');
         }
 
         $weakList = $security['weak_passwords'] ?? [];
         if (!is_array($weakList)) {
-            throw new RuntimeException('weak_passwords configuration must be an array');
+            throw new RuntimeException('weak_passwords configuration must be an array.');
         }
+
+        $gcProbability = array_key_exists('gc_probability_percent', $rateLimit)
+            ? max(0, min(100, self::intVal($rateLimit, 'gc_probability_percent')))
+            : 2;
+        $fileTtl = array_key_exists('file_ttl_seconds', $rateLimit)
+            ? max(60, self::intVal($rateLimit, 'file_ttl_seconds'))
+            : 3600;
+        $maxCsvRows = array_key_exists('max_csv_rows', $export)
+            ? max(100, self::intVal($export, 'max_csv_rows'))
+            : 10000;
+        $maxPdfRows = array_key_exists('max_pdf_rows', $export)
+            ? max(50, self::intVal($export, 'max_pdf_rows'))
+            : 1000;
 
         return new self(
             rootPath: $root,
@@ -130,6 +157,7 @@ final readonly class AppConfig
             timezone: self::requireString($app, 'timezone'),
             requireHttps: (bool) ($app['require_https'] ?? true),
             trustProxyHeaders: (bool) ($app['trust_proxy_headers'] ?? false),
+            trustedProxies: $trustedProxies,
             paginationPerPage: max(5, min(200, self::intVal($app, 'pagination_per_page'))),
             cleaningMaxDurationMinutes: max(60, min(1440, self::intVal($app, 'cleaning_max_duration_minutes'))),
             templatesPath: $root . '/' . trim(self::requireString($paths, 'templates'), '/'),
@@ -158,7 +186,10 @@ final readonly class AppConfig
             hibpApiBaseUrl: rtrim(self::requireString($security, 'hibp_api_base_url'), '/') . '/',
             hibpUserAgent: self::requireString($security, 'hibp_user_agent'),
             hibpTimeoutSeconds: max(1, min(10, self::intVal($security, 'hibp_timeout_seconds'))),
-            weakPasswords: array_values(array_map(strval(...), $weakList)),
+            weakPasswords: array_values(array_map(
+                static fn(mixed $item): string => is_scalar($item) ? (string) $item : '',
+                $weakList,
+            )),
             hstsMaxAge: max(0, self::intVal($security, 'hsts_max_age')),
             cspPolicy: self::requireString($security, 'csp_policy'),
             rateLimitGlobalMaxRequests: max(10, self::intVal($rateLimit, 'global_max_requests')),
@@ -166,6 +197,8 @@ final readonly class AppConfig
             rateLimitLoginMaxAttempts: max(3, self::intVal($rateLimit, 'login_max_attempts')),
             rateLimitLoginWindowSeconds: max(30, self::intVal($rateLimit, 'login_window_seconds')),
             rateLimitLoginIpMaxAttempts: max(5, self::intVal($rateLimit, 'login_ip_max_attempts')),
+            rateLimitGcProbabilityPercent: $gcProbability,
+            rateLimitFileTtlSeconds: $fileTtl,
             usernameMinLength: max(2, self::intVal($limits, 'username_min')),
             usernameMaxLength: max(16, self::intVal($limits, 'username_max')),
             fullNameMinLength: max(2, self::intVal($limits, 'full_name_min')),
@@ -177,6 +210,8 @@ final readonly class AppConfig
             reportMaxYear: self::intVal($limits, 'report_max_year'),
             csvDelimiter: self::requireString($export, 'csv_delimiter'),
             csvEnclosure: self::requireString($export, 'csv_enclosure'),
+            exportMaxCsvRows: $maxCsvRows,
+            exportMaxPdfRows: $maxPdfRows,
             pdfFont: self::requireString($export, 'pdf_font'),
             pdfPaper: self::requireString($export, 'pdf_paper'),
             pdfOrientation: self::requireString($export, 'pdf_orientation'),
@@ -198,7 +233,7 @@ final readonly class AppConfig
     {
         $val = self::stringVal($data, $key);
         if (trim($val) === '') {
-            throw new RuntimeException(sprintf('Missing required config val: %s', $key));
+            throw new RuntimeException(sprintf('Missing required config value: %s', $key));
         }
 
         return $val;

@@ -12,6 +12,10 @@ return [
         'timezone' => $_ENV['APP_TIMEZONE'] ?? 'Europe/Warsaw',
         'require_https' => filter_var($_ENV['REQUIRE_HTTPS'] ?? 'false', FILTER_VALIDATE_BOOL),
         'trust_proxy_headers' => filter_var($_ENV['TRUST_PROXY_HEADERS'] ?? 'false', FILTER_VALIDATE_BOOL),
+        'trusted_proxies' => array_values(array_filter(
+            array_map('trim', explode(',', (string) ($_ENV['TRUSTED_PROXIES'] ?? ''))),
+            static fn(string $cidr): bool => $cidr !== '',
+        )),
         'pagination_per_page' => (int) ($_ENV['PAGINATION_PER_PAGE'] ?? 25),
         'cleaning_max_duration_minutes' => (int) ($_ENV['CLEANING_MAX_DURATION_MINUTES'] ?? 720),
     ],
@@ -58,6 +62,8 @@ return [
         'login_max_attempts' => (int) ($_ENV['RATE_LIMIT_LOGIN_MAX_ATTEMPTS'] ?? 5),
         'login_window_seconds' => (int) ($_ENV['RATE_LIMIT_LOGIN_WINDOW_SECONDS'] ?? 300),
         'login_ip_max_attempts' => (int) ($_ENV['RATE_LIMIT_LOGIN_IP_MAX_ATTEMPTS'] ?? 15),
+        'gc_probability_percent' => (int) ($_ENV['RATE_LIMIT_GC_PROBABILITY_PERCENT'] ?? 2),
+        'file_ttl_seconds' => (int) ($_ENV['RATE_LIMIT_FILE_TTL_SECONDS'] ?? 3600),
     ],
     'limits' => [
         'username_min' => 3,
@@ -73,10 +79,12 @@ return [
     'export' => [
         'csv_delimiter' => ';',
         'csv_enclosure' => '"',
+        'max_csv_rows' => (int) ($_ENV['EXPORT_MAX_CSV_ROWS'] ?? 10000),
+        'max_pdf_rows' => (int) ($_ENV['EXPORT_MAX_PDF_ROWS'] ?? 1000),
         'pdf_font' => 'DejaVu Sans',
         'pdf_paper' => 'A4',
         'pdf_orientation' => 'landscape',
-        'issue_disclaimer' => 'Raport przedstawia ilości przekazane z magazynu głównego do ambulansów i nie jest równoznaczny z faktycznym zużyciem',
-        'cleaning_disclaimer' => 'Zestawienie sporządzono na podstawie zatwierdzonych kart sprzątania ambulansów',
+        'issue_disclaimer' => 'Raport przedstawia ilości przekazane z magazynu głównego do ambulansów i nie jest równoznaczny z faktycznym zużyciem.',
+        'cleaning_disclaimer' => 'Zestawienie sporządzono na podstawie zatwierdzonych kart sprzątania ambulansów.',
     ],
 ];

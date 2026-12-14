@@ -6,7 +6,6 @@ namespace App\Shared\Config;
 
 enum UserRole: string
 {
-    // case Root = 'root';
     case Admin = 'admin';
     case Storekeeper = 'storekeeper';
     case Cleaner = 'cleaner';
@@ -16,7 +15,7 @@ enum UserRole: string
         return match ($this) {
             self::Admin => 'Administrator',
             self::Storekeeper => 'Magazynier',
-            self::Cleaner => 'Pracownik sprzatajcay',
+            self::Cleaner => 'Pracownik sprzątający',
         };
     }
 }
