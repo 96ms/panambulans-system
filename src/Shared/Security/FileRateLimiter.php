@@ -8,10 +8,15 @@ use RuntimeException;
 
 final readonly class FileRateLimiter
 {
-    public function __construct(private string $storageDirectory)
-    {
+    private const int MAX_GC_FILES_PER_RUN = 250;
+
+    public function __construct(
+        private string $storageDirectory,
+        private int $gcProbabilityPercent = 2,
+        private int $fileTtlSeconds = 3600,
+    ) {
         if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0o750, true) && !is_dir($this->storageDirectory)) {
-            throw new RuntimeException('Cannot initialize rate limiter dir sir :/');
+            throw new RuntimeException('Cannot initialize rate limiter directory.');
         }
     }
 
@@ -22,12 +27,12 @@ final readonly class FileRateLimiter
 
         $handle = fopen($path, 'c+');
         if ($handle === false) {
-            throw new RuntimeException('Cannot open rate limit file');
+            throw new RuntimeException('Cannot open rate limit file.');
         }
 
         try {
             if (!flock($handle, LOCK_EX)) {
-                throw new RuntimeException('Cnnot acquire rate limit lock');
+                throw new RuntimeException('Cannot acquire rate limit lock.');
             }
 
             $timestamps = $this->readTimestamps($handle, $now - $windowSeconds);
@@ -42,6 +47,7 @@ final readonly class FileRateLimiter
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);
+            $this->maybeRunGc($now);
         }
     }
 
@@ -80,10 +86,42 @@ final readonly class FileRateLimiter
         }
     }
 
+    public function purgeExpired(?int $now = null): int
+    {
+        $files = glob(rtrim($this->storageDirectory, '/') . '/*.json');
+        if (!is_array($files)) {
+            return 0;
+        }
+
+        $currentTime = $now ?? time();
+        $deleted = 0;
+        $inspected = 0;
+
+        foreach ($files as $file) {
+            if ($inspected >= self::MAX_GC_FILES_PER_RUN) {
+                break;
+            }
+            $inspected++;
+
+            $mtime = @filemtime($file);
+            if ($mtime !== false && ($currentTime - $mtime) > $this->fileTtlSeconds && @unlink($file)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
+    }
+
+    private function maybeRunGc(int $now): void
+    {
+        if ($this->gcProbabilityPercent > 0 && random_int(1, 100) <= $this->gcProbabilityPercent) {
+            $this->purgeExpired($now);
+        }
+    }
+
     private function filePath(string $bucket, string $key): string
     {
-        $hash = hash('sha256', $bucket . ':' . $key);
-        return rtrim($this->storageDirectory, '/') . '/' . $hash . '.json';
+        return rtrim($this->storageDirectory, '/') . '/' . hash('sha256', $bucket . ':' . $key) . '.json';
     }
 
     private function readTimestamps(mixed $handle, int $cutoff): array
