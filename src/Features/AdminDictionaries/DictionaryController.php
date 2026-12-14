@@ -10,6 +10,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 
 final readonly class DictionaryController
 {
@@ -113,7 +114,7 @@ final readonly class DictionaryController
     private function redirectWithFlash(array $errors, string $successMessage): Response
     {
         if ($errors !== []) {
-            $this->session->flashError(implode(' ', $errors));
+            $this->session->flashError(Cast::join($errors));
         } else {
             $this->session->flashSuccess($successMessage);
         }

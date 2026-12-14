@@ -8,6 +8,7 @@ use App\Shared\Config\AppConfig;
 use App\Shared\Config\UserRole;
 use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
+use App\Shared\Value\Cast;
 
 final readonly class AdminUserHandler
 {
@@ -30,7 +31,7 @@ final readonly class AdminUserHandler
         $role = UserRole::tryFrom($roleRaw);
 
         if ($this->repository->existsUsernameOrEmail($username, $email)) {
-            $errors[] = 'ten login albo adres email jest juz zajety';
+            $errors[] = 'Ten login albo adres e-mail jest już zajęty.';
         }
 
         $errors = array_merge(
@@ -65,18 +66,18 @@ final readonly class AdminUserHandler
     ): array {
         $existing = $this->repository->findById($targetUserId);
         if ($existing === null) {
-            return ['nie znaleziono takiego konta'];
+            return ['Nie znaleziono takiego konta.'];
         }
 
         $errors = $this->validateBaseFields($username, $email, $fullName, $roleRaw);
         $role = UserRole::tryFrom($roleRaw);
 
         if ($actorUserId === $targetUserId && (!$isActive || $role !== UserRole::Admin)) {
-            $errors[] = 'nie mozesz sobie zabrac permsow administratora';
+            $errors[] = 'Nie możesz odebrać sobie uprawnień administratora.';
         }
 
         if ($this->repository->existsUsernameOrEmail($username, $email, $targetUserId)) {
-            $errors[] = 'login lub adres email jest juz przypisany do innego konta';
+            $errors[] = 'Login lub adres e-mail jest już przypisany do innego konta.';
         }
 
         if ($errors !== [] || $role === null) {
@@ -91,12 +92,16 @@ final readonly class AdminUserHandler
     {
         $existing = $this->repository->findById($targetUserId);
         if ($existing === null) {
-            return ['nie znaleziono konta uzytkownika'];
+            return ['Nie znaleziono konta użytkownika.'];
         }
 
         $errors = $this->policyValidator->validate(
             $temporaryPassword,
-            [(string) $existing['username'], (string) $existing['email'], (string) $existing['full_name']]
+            [
+                Cast::string($existing['username'] ?? ''),
+                Cast::string($existing['email'] ?? ''),
+                Cast::string($existing['full_name'] ?? ''),
+            ]
         );
         if ($errors !== []) {
             return $errors;
@@ -113,27 +118,27 @@ final readonly class AdminUserHandler
 
         if (preg_match($pattern, $username) !== 1) {
             $errors[] = sprintf(
-                'login musi miec od %d do %d znaków: litery, cyfry lub znaki: ., _, -',
+                'Login musi mieć od %d do %d znaków: litery, cyfry lub znaki: ., _, -.',
                 $this->config->usernameMinLength,
                 $this->config->usernameMaxLength
             );
         }
 
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email, 'UTF-8') > $this->config->emailMaxLength) {
-            $errors[] = 'podaj poprawny adres emai';
+            $errors[] = 'Podaj poprawny adres e-mail.';
         }
 
         $fullNameLen = mb_strlen($fullName, 'UTF-8');
         if ($fullNameLen < $this->config->fullNameMinLength || $fullNameLen > $this->config->fullNameMaxLength) {
             $errors[] = sprintf(
-                'imie i nazwisko musi miec od %d do %d znakow',
+                'Imię i nazwisko musi mieć od %d do %d znaków.',
                 $this->config->fullNameMinLength,
                 $this->config->fullNameMaxLength
             );
         }
 
         if (UserRole::tryFrom($roleRaw) === null) {
-            $errors[] = 'wybrano nieprawidlową rolę';
+            $errors[] = 'Wybrano nieprawidłową rolę.';
         }
 
         return $errors;

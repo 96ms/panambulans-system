@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Auth\ChangePassword;
 
+use App\Shared\Value\Cast;
 use PDO;
 
 final readonly class ChangePasswordRepository
@@ -16,7 +17,7 @@ final readonly class ChangePasswordRepository
         $stmt->execute(['id' => $userId]);
         $row = $stmt->fetch();
 
-        return is_array($row) ? (string) $row['password_hash'] : null;
+        return is_array($row) ? Cast::string($row['password_hash'] ?? '') : null;
     }
 
     public function updatePassword(int $userId, string $newHash): int
@@ -32,6 +33,6 @@ final readonly class ChangePasswordRepository
         $versionStmt->execute(['id' => $userId]);
         $row = $versionStmt->fetch();
 
-        return is_array($row) ? (int) $row['session_version'] : 1;
+        return is_array($row) ? Cast::int($row['session_version'] ?? 1, 1) : 1;
     }
 }

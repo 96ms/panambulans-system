@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Products;
 
 use App\Shared\Config\AppConfig;
+use App\Shared\Value\Cast;
 
 final readonly class ProductHandler
 {
@@ -51,12 +52,12 @@ final readonly class ProductHandler
             $errors[] = sprintf('Opis może mieć maksymalnie %d znaków.', $this->config->longTextMaxLength);
         }
 
-        $sameCat = $existing !== null && ((int) $existing['category_id']) === $input->categoryId;
+        $sameCat = $existing !== null && Cast::int($existing['category_id'] ?? 0) === $input->categoryId;
         if (!$sameCat && !$this->products->activeCategoryExists($input->categoryId)) {
             $errors[] = 'Wybierz aktywną kategorię produktu.';
         }
 
-        $sameUnit = $existing !== null && ((int) $existing['unit_id']) === $input->unitId;
+        $sameUnit = $existing !== null && Cast::int($existing['unit_id'] ?? 0) === $input->unitId;
         if (!$sameUnit && !$this->products->activeUnitExists($input->unitId)) {
             $errors[] = 'Wybierz aktywną jednostkę miary.';
         }

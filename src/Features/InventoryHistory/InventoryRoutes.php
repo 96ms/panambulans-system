@@ -17,6 +17,7 @@ use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\UserRole;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
+use App\Shared\Value\Cast;
 use FastRoute\RouteCollector;
 
 final class InventoryRoutes
@@ -60,8 +61,8 @@ final class InventoryRoutes
         $r->addRoute('GET', '/products', RouteDefinition::authenticated($allRoles, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->index($req, $u)));
         $r->addRoute('GET', '/products/create', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->showCreateForm($req, $u)));
         $r->addRoute('POST', '/products/create', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $productCtrl()->create($req, $u)));
-        $r->addRoute('GET', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->showEditForm($req, $u, (int) $v['id'])));
-        $r->addRoute('POST', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->update($req, $u, (int) $v['id'])));
+        $r->addRoute('GET', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->showEditForm($req, $u, Cast::int($v['id'] ?? 0))));
+        $r->addRoute('POST', '/products/{id:\d+}/edit', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u, array $v): Response => $productCtrl()->update($req, $u, Cast::int($v['id'] ?? 0))));
 
         $r->addRoute('GET', '/receipts', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $receiptCtrl()->index($req, $u)));
         $r->addRoute('POST', '/receipts', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $receiptCtrl()->create($req, $u)));

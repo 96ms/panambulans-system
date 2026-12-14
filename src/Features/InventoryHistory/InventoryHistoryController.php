@@ -11,6 +11,8 @@ use App\Shared\Config\InventoryOperationType;
 use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
+use App\Shared\Value\Cast;
+use DateTimeImmutable;
 
 final readonly class InventoryHistoryController
 {
@@ -40,11 +42,11 @@ final readonly class InventoryHistoryController
                     'products' => $this->products->findAllForFilter(),
                     'operationTypes' => InventoryOperationType::cases(),
                     'productId' => $productId,
-                    'operationType' => $opType?->value ?? '',
+                    'operationType' => $opType instanceof InventoryOperationType ? $opType->value : '',
                     'dateFrom' => $dateFrom,
                     'dateTo' => $dateTo,
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($result['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($result['total']) / $perPage)),
                 ],
                 currentUser: $user,
                 pageTitle: 'Historia operacji magazynowych',
@@ -58,7 +60,7 @@ final readonly class InventoryHistoryController
             return '';
         }
 
-        $parsed = \DateTimeImmutable::createFromFormat('Y-m-d', $val);
+        $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $val);
         return ($parsed !== false && $parsed->format('Y-m-d') === $val) ? $val : '';
     }
 }

@@ -11,6 +11,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 
 final readonly class AdminUserController
 {
@@ -39,7 +40,7 @@ final readonly class AdminUserController
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
                 flashError: $this->session->pullFlashError(),
-                pageTitle: 'Zarzadzanie userami',
+                pageTitle: 'Zarządzanie użytkownikami',
             )
         );
     }
@@ -66,13 +67,13 @@ final readonly class AdminUserController
                         'errors' => $errors,
                     ],
                     currentUser: $user,
-                    pageTitle: 'Zarzadzanie userami',
+                    pageTitle: 'Zarządzanie użytkownikami',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('Utworzono konto usera');
+        $this->session->flashSuccess('Utworzono konto użytkownika.');
         return Response::redirect($this->url->to('/admin/users'));
     }
 
@@ -99,13 +100,13 @@ final readonly class AdminUserController
                         'errors' => $errors,
                     ],
                     currentUser: $user,
-                    pageTitle: 'Zarzadzanie userami',
+                    pageTitle: 'Zarządzanie użytkownikami',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('Zaktualizowano dane usera');
+        $this->session->flashSuccess('Zaktualizowano dane użytkownika.');
         return Response::redirect($this->url->to('/admin/users'));
     }
 
@@ -113,11 +114,11 @@ final readonly class AdminUserController
     {
         $errors = $this->handler->resetPassword($id, $request->bodyRawString('temporary_password'));
         if ($errors !== []) {
-            $this->session->flashError(implode(' ', $errors));
+            $this->session->flashError(Cast::join($errors));
             return Response::redirect($this->url->to('/admin/users?edit=' . $id));
         }
 
-        $this->session->flashSuccess('Ustawiono nowe haslo tymczasowe. Uzytkownik zostanie wylogowany i poproszony o zmiane hasla');
+        $this->session->flashSuccess('Ustawiono nowe hasło tymczasowe. Użytkownik zostanie wylogowany i poproszony o zmianę hasła.');
         return Response::redirect($this->url->to('/admin/users'));
     }
 }

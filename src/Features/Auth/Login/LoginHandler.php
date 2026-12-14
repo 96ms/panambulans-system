@@ -9,6 +9,7 @@ use App\Shared\Config\AppConfig;
 use App\Shared\Security\CsrfTokenManager;
 use App\Shared\Security\FileRateLimiter;
 use App\Shared\Security\PasswordHasher;
+use App\Shared\Value\Cast;
 
 final readonly class LoginHandler
 {
@@ -50,30 +51,30 @@ final readonly class LoginHandler
         }
 
         $userRow = $this->repository->findByIdentifier($identifier);
-        if ($userRow === null || ((int) $userRow['is_active']) !== 1) {
+        if ($userRow === null || Cast::int($userRow['is_active'] ?? 0) !== 1) {
             $this->passwordHasher->verifyDummy($input->password);
             $this->recordFailure($clientIp, $normalizedKey);
             return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 
-        $hash = (string) $userRow['password_hash'];
+        $hash = Cast::string($userRow['password_hash'] ?? '');
         if (!$this->passwordHasher->verify($input->password, $hash)) {
             $this->recordFailure($clientIp, $normalizedKey);
             return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 
-        $userId = (int) $userRow['id'];
+        $userId = Cast::int($userRow['id'] ?? 0);
         if ($this->passwordHasher->needsRehash($hash)) {
             $this->repository->updatePasswordHash($userId, $this->passwordHasher->hash($input->password));
         }
 
         $this->rateLimiter->clear('login_account', $normalizedKey);
-        $this->session->login($userId, (int) $userRow['session_version']);
+        $this->session->login($userId, Cast::int($userRow['session_version'] ?? 1, 1));
         $this->csrf->rotate();
 
         return new LoginResult(
             success: true,
-            mustChangePassword: ((int) $userRow['must_change_password']) === 1,
+            mustChangePassword: Cast::int($userRow['must_change_password'] ?? 0) === 1,
         );
     }
 

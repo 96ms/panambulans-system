@@ -14,6 +14,7 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
+use App\Shared\Value\Cast;
 
 final readonly class ProductController
 {
@@ -48,7 +49,7 @@ final readonly class ProductController
                     'categoryId' => $categoryId,
                     'status' => $status->value,
                     'page' => $page,
-                    'totalPages' => max(1, (int) ceil($result['total'] / $perPage)),
+                    'totalPages' => max(1, (int) ceil(Cast::int($result['total']) / $perPage)),
                 ],
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
