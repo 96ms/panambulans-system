@@ -31,6 +31,7 @@ final class ReportRoutes
             new CsvExporter($ctx->config),
             new PdfExporter($ctx->config, $ctx->renderer),
             $ctx->renderer,
+            $ctx->errorRenderer,
         );
 
         $r->addRoute('GET', '/reports', RouteDefinition::authenticated($adminAndStore, static fn(Request $req, AuthenticatedUser $u): Response => $ctrl()->index($req, $u)));

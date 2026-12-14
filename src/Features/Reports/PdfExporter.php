@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Reports;
 
 use App\Shared\Config\AppConfig;
+use App\Shared\Http\ExportLimitExceededException;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use Dompdf\Dompdf;
@@ -19,6 +20,13 @@ final readonly class PdfExporter
 
     public function export(string $filename, string $title, string $subtitle, array $headers, array $rows, string $disclaimer): Response
     {
+        if (count($rows) > $this->config->exportMaxPdfRows) {
+            throw new ExportLimitExceededException(sprintf(
+                'Eksport PDF przekracza limit %d wierszy. Zawęź filtry lub pobierz plik CSV.',
+                $this->config->exportMaxPdfRows
+            ));
+        }
+
         $html = $this->renderer->renderPartial('reports/pdf_document', [
             'title' => $title,
             'subtitle' => $subtitle,
@@ -36,10 +44,6 @@ final readonly class PdfExporter
         $dompdf->setPaper($this->config->pdfPaper, $this->config->pdfOrientation);
         $dompdf->render();
 
-        return Response::download(
-            $dompdf->output(),
-            'application/pdf',
-            $filename
-        );
+        return Response::download((string) $dompdf->output(), 'application/pdf', $filename);
     }
 }

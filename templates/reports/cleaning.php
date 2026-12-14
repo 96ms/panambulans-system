@@ -1,5 +1,5 @@
 <section>
-    <h2>Raport kart sprzatania i czasu pracy</h2>
+    <h2>Raport kart sprzątania i czasu pracy</h2>
     <form method="get" action="<?= $e($url('/reports/cleaning')) ?>">
         <label for="date_from">Od:</label>
         <input id="date_from" name="date_from" type="date" value="<?= $e($dateFrom) ?>">
@@ -28,7 +28,7 @@
         <a href="<?= $e($url($queryBase . '&export=pdf')) ?>">Pobierz .pdf</a>
     </p>
 
-    <h3>Podsumowanie wedlug pracownika i ambulansu</h3>
+    <h3>Podsumowanie według pracownika i ambulansu</h3>
     <table>
         <thead>
         <tr>
@@ -50,7 +50,7 @@
         </tbody>
     </table>
 
-    <h3>Szczegolowe karty w okresie</h3>
+    <h3>Szczegółowe karty w okresie</h3>
     <table>
         <thead>
         <tr>
@@ -75,4 +75,14 @@
         <?php endforeach; ?>
         </tbody>
     </table>
+
+    <p>
+        Strona <?= $page ?> z <?= $totalPages ?>
+        <?php if ($page > 1): ?>
+            | <a href="<?= $e($url($queryBase . '&page=' . ($page - 1))) ?>">Poprzednia</a>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): ?>
+            | <a href="<?= $e($url($queryBase . '&page=' . ($page + 1))) ?>">Następna</a>
+        <?php endif; ?>
+    </p>
 </section>

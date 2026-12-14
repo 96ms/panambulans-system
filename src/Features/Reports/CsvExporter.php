@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace App\Features\Reports;
 
 use App\Shared\Config\AppConfig;
+use App\Shared\Http\ExportLimitExceededException;
 use App\Shared\Http\Response;
 use RuntimeException;
 
-// skidded from arpeggio panel :))
 final readonly class CsvExporter
 {
     public function __construct(private AppConfig $config) {}
 
     public function export(string $filename, array $headers, array $rows): Response
     {
+        if (count($rows) > $this->config->exportMaxCsvRows) {
+            throw new ExportLimitExceededException(sprintf(
+                'Eksport CSV przekracza limit %d wierszy. Zawęź zakres filtrów.',
+                $this->config->exportMaxCsvRows
+            ));
+        }
+
         $handle = fopen('php://temp', 'r+');
         if ($handle === false) {
             throw new RuntimeException('Cannot allocate temporary stream for CSV.');
@@ -23,7 +30,7 @@ final readonly class CsvExporter
         fwrite($handle, "\xEF\xBB\xBF");
         fputcsv($handle, $headers, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
         foreach ($rows as $row) {
-            $safeRow = array_map($this->sanitizeCell(...), $row);
+            $safeRow = array_map($this->sanitizeCell(...), is_array($row) ? $row : []);
             fputcsv($handle, $safeRow, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
         }
 

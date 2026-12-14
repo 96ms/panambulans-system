@@ -1,6 +1,6 @@
 <section>
-    <h2>Szczegoloowy raport wydań do ambulansów</h2>
-    <p>Wszystkie pozycje przedstawiają ilość wydaną do ambulansu w wybranym okresie</p>
+    <h2>Szczegółowy raport wydań do ambulansów</h2>
+    <p>Wszystkie pozycje przedstawiają ilość wydaną do ambulansu w wybranym okresie.</p>
     <form method="get" action="<?= $e($url('/reports/issues')) ?>">
         <label for="date_from">Od:</label>
         <input id="date_from" name="date_from" type="date" value="<?= $e($dateFrom) ?>">
@@ -61,4 +61,14 @@
         <?php endforeach; ?>
         </tbody>
     </table>
+
+    <p>
+        Strona <?= $page ?> z <?= $totalPages ?>
+        <?php if ($page > 1): ?>
+            | <a href="<?= $e($url($queryBase . '&page=' . ($page - 1))) ?>">Poprzednia</a>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): ?>
+            | <a href="<?= $e($url($queryBase . '&page=' . ($page + 1))) ?>">Następna</a>
+        <?php endif; ?>
+    </p>
 </section>
