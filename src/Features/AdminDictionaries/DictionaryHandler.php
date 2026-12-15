@@ -4,80 +4,209 @@ declare(strict_types=1);
 
 namespace App\Features\AdminDictionaries;
 
+use PDOException;
+
 final readonly class DictionaryHandler
 {
+    private const int MAX_SORT_ORDER = 999999;
+
     public function __construct(private DictionaryRepository $repository) {}
 
     public function createCategory(CategoryInput $input): array
     {
         $errors = $this->validateCategory($input->name, null);
-        if ($errors === []) {
-            $this->repository->createCategory($input->name);
+        if ($errors !== []) {
+            return $errors;
         }
-        return $errors;
+
+        try {
+            $this->repository->createCategory($input->name);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Taka kategoria już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function updateCategory(int $id, CategoryInput $input): array
     {
-        $errors = $this->validateCategory($input->name, $id);
-        if ($errors === []) {
-            $this->repository->updateCategory($id, $input->name, $input->isActive);
+        if (!$this->repository->categoryExistsById($id)) {
+            return ['Nie znaleziono wybranej kategorii.'];
         }
-        return $errors;
+
+        $errors = $this->validateCategory($input->name, $id);
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        try {
+            $this->repository->updateCategory($id, $input->name, $input->isActive);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Taka kategoria już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function createUnit(UnitInput $input): array
     {
         $errors = $this->validateUnit($input->name, $input->symbol, null);
-        if ($errors === []) {
-            $this->repository->createUnit($input->name, $input->symbol);
+        if ($errors !== []) {
+            return $errors;
         }
-        return $errors;
+
+        try {
+            $this->repository->createUnit($input->name, $input->symbol);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Jednostka o takiej nazwie lub symbolu już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function updateUnit(int $id, UnitInput $input): array
     {
-        $errors = $this->validateUnit($input->name, $input->symbol, $id);
-        if ($errors === []) {
-            $this->repository->updateUnit($id, $input->name, $input->symbol, $input->isActive);
+        if (!$this->repository->unitExistsById($id)) {
+            return ['Nie znaleziono wybranej jednostki miary.'];
         }
-        return $errors;
+
+        $errors = $this->validateUnit($input->name, $input->symbol, $id);
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        try {
+            $this->repository->updateUnit($id, $input->name, $input->symbol, $input->isActive);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Jednostka o takiej nazwie lub symbolu już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function createSection(SectionInput $input): array
     {
-        $errors = $this->validateSection($input->name, null);
-        if ($errors === []) {
-            $this->repository->createCleaningSection($input->name, $input->description, $input->isRequired, max(1, $input->sortOrder));
+        $errors = $this->validateSection($input->name, $input->description, null);
+        if ($errors !== []) {
+            return $errors;
         }
-        return $errors;
+
+        try {
+            $this->repository->createCleaningSection(
+                $input->name,
+                $input->description,
+                $input->isRequired,
+                $this->clampSortOrder($input->sortOrder)
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Sekcja o takiej nazwie już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function updateSection(int $id, SectionInput $input): array
     {
-        $errors = $this->validateSection($input->name, $id);
-        if ($errors === []) {
-            $this->repository->updateCleaningSection($id, $input->name, $input->description, $input->isRequired, max(1, $input->sortOrder), $input->isActive);
+        if (!$this->repository->sectionExistsById($id)) {
+            return ['Nie znaleziono wybranej sekcji.'];
         }
-        return $errors;
+
+        $errors = $this->validateSection($input->name, $input->description, $id);
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        try {
+            $this->repository->updateCleaningSection(
+                $id,
+                $input->name,
+                $input->description,
+                $input->isRequired,
+                $this->clampSortOrder($input->sortOrder),
+                $input->isActive
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Sekcja o takiej nazwie już istnieje.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function createTask(TaskInput $input): array
     {
         $errors = $this->validateTask($input->sectionId, $input->name, null);
-        if ($errors === []) {
-            $this->repository->createCleaningTask($input->sectionId, $input->name, $input->isPeriodic, max(1, $input->sortOrder));
+        if ($errors !== []) {
+            return $errors;
         }
-        return $errors;
+
+        try {
+            $this->repository->createCleaningTask(
+                $input->sectionId,
+                $input->name,
+                $input->isPeriodic,
+                $this->clampSortOrder($input->sortOrder)
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Taka czynność już istnieje w wybranej sekcji.'];
+            }
+            throw $exception;
+        }
+
+        return [];
     }
 
     public function updateTask(int $id, TaskInput $input): array
     {
-        $errors = $this->validateTask($input->sectionId, $input->name, $id);
-        if ($errors === []) {
-            $this->repository->updateCleaningTask($id, $input->sectionId, $input->name, $input->isPeriodic, max(1, $input->sortOrder), $input->isActive);
+        if (!$this->repository->taskExistsById($id)) {
+            return ['Nie znaleziono wybranej czynności.'];
         }
-        return $errors;
+
+        $errors = $this->validateTask($input->sectionId, $input->name, $id);
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        try {
+            $this->repository->updateCleaningTask(
+                $id,
+                $input->sectionId,
+                $input->name,
+                $input->isPeriodic,
+                $this->clampSortOrder($input->sortOrder),
+                $input->isActive
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Taka czynność już istnieje w wybranej sekcji.'];
+            }
+            throw $exception;
+        }
+
+        return [];
+    }
+
+    private function clampSortOrder(int $sortOrder): int
+    {
+        return min(self::MAX_SORT_ORDER, max(1, $sortOrder));
     }
 
     private function validateCategory(string $name, ?int $excludeId): array
@@ -99,11 +228,14 @@ final readonly class DictionaryHandler
         return $this->repository->unitExists($name, $symbol, $excludeId) ? ['Jednostka o takiej nazwie lub symbolu już istnieje.'] : [];
     }
 
-    private function validateSection(string $name, ?int $excludeId): array
+    private function validateSection(string $name, string $description, ?int $excludeId): array
     {
         $len = mb_strlen($name, 'UTF-8');
         if ($len < 2 || $len > 120) {
             return ['Nazwa sekcji musi mieć od 2 do 120 znaków.'];
+        }
+        if (mb_strlen($description, 'UTF-8') > 500) {
+            return ['Opis sekcji może mieć maksymalnie 500 znaków.'];
         }
         return $this->repository->cleaningSectionExists($name, $excludeId) ? ['Sekcja o takiej nazwie już istnieje.'] : [];
     }

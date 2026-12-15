@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Features\AdminAmbulances;
 
+use PDOException;
+
 final readonly class AmbulanceHandler
 {
     public function __construct(private AmbulanceRepository $repository) {}
@@ -15,7 +17,15 @@ final readonly class AmbulanceHandler
             return $errors;
         }
 
-        $this->repository->create($input->code, $input->registrationNumber);
+        try {
+            $this->repository->create($input->code, $input->registrationNumber);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Ambulans o takiej nazwie już istnieje.'];
+            }
+            throw $exception;
+        }
+
         return [];
     }
 
@@ -30,7 +40,15 @@ final readonly class AmbulanceHandler
             return $errors;
         }
 
-        $this->repository->update($id, $input->code, $input->registrationNumber, $input->isActive);
+        try {
+            $this->repository->update($id, $input->code, $input->registrationNumber, $input->isActive);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Ambulans o takiej nazwie już istnieje.'];
+            }
+            throw $exception;
+        }
+
         return [];
     }
 

@@ -22,13 +22,21 @@ final readonly class CreateIssueHandler
         $errors = [];
         $quantity = null;
 
+        if ($input->ambulanceId <= 0) {
+            $errors[] = 'Wybierz ambulans.';
+        }
+
+        if ($input->productId <= 0) {
+            $errors[] = 'Wybierz produkt.';
+        }
+
         try {
             $quantity = Quantity::fromString($input->quantityRaw);
             if (!$quantity->isPositive()) {
                 $errors[] = 'Wydawana ilość musi być większa od zera.';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną ilość liczbową (max 3 miejsca po przecinku).';
+            $errors[] = 'Podaj poprawną ilość liczbową (maks. 3 miejsca po przecinku).';
         }
 
         $issuedAt = $this->parseDateTime($input->issuedAtRaw);
@@ -129,7 +137,10 @@ final readonly class CreateIssueHandler
         foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s'] as $format) {
             $parsed = DateTimeImmutable::createFromFormat($format, $normalized);
             if ($parsed !== false && $parsed->format($format) === $normalized) {
-                return $parsed;
+                $year = (int) $parsed->format('Y');
+                if ($year >= 1970 && $year <= 2100) {
+                    return $parsed;
+                }
             }
         }
 

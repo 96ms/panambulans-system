@@ -24,15 +24,15 @@ final readonly class ChangePasswordHandler
         $currentHash = $this->repository->getPasswordHash($user->id);
 
         if ($currentHash === null || !$this->hasher->verify($input->currentPassword, $currentHash)) {
-            $errors[] = 'aktualne haslo nieprawidlowe';
+            $errors[] = 'Aktualne hasło jest nieprawidłowe.';
         }
 
         if ($input->newPassword !== $input->confirmPassword) {
-            $errors[] = 'nowe haslo i jego confirm muszą byc takie same';
+            $errors[] = 'Nowe hasło i jego potwierdzenie muszą być identyczne.';
         }
 
-        if ($input->currentPassword === $input->newPassword) {
-            $errors[] = 'nowe haslo musi byc inne od tego aktualnego';
+        if ($input->newPassword !== '' && $input->currentPassword === $input->newPassword) {
+            $errors[] = 'Nowe hasło musi różnić się od aktualnego.';
         }
 
         $errors = array_merge(

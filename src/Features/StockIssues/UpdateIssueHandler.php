@@ -27,13 +27,21 @@ final readonly class UpdateIssueHandler
         $errors = [];
         $newQuantity = null;
 
+        if ($input->ambulanceId <= 0) {
+            $errors[] = 'Wybierz ambulans.';
+        }
+
+        if ($input->productId <= 0) {
+            $errors[] = 'Wybierz produkt.';
+        }
+
         try {
             $newQuantity = Quantity::fromString($input->quantityRaw);
             if (!$newQuantity->isPositive()) {
                 $errors[] = 'Ilość musi być większa od zera.';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną ilość liczbową.';
+            $errors[] = 'Podaj poprawną ilość liczbową (maks. 3 miejsca po przecinku).';
         }
 
         $newIssuedAt = $this->parseDateTime($input->issuedAtRaw);
@@ -109,11 +117,16 @@ final readonly class UpdateIssueHandler
 
             if ($oldProductId === $input->productId) {
                 $currentStock = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$oldProductId]['current_stock'] ?? '0'));
-                $restoredStock = $currentStock->add($oldQuantity);
+                try {
+                    $restoredStock = $currentStock->add($oldQuantity);
+                } catch (InvalidArgumentException) {
+                    $this->pdo->rollBack();
+                    return ['Przekroczono maksymalny dopuszczalny stan magazynowy produktu.'];
+                }
                 if (!$restoredStock->isGreaterThanOrEqual($newQuantity)) {
                     $this->pdo->rollBack();
                     return [sprintf(
-                        'Brak wystarczającego stanu w magazynie do zwiększenia wydania (max do wydania: %s).',
+                        'Brak wystarczającego stanu w magazynie do zwiększenia wydania (maks. do wydania: %s).',
                         $restoredStock->toDisplayString()
                     )];
                 }
@@ -127,7 +140,12 @@ final readonly class UpdateIssueHandler
                 }
             } else {
                 $oldCurrent = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$oldProductId]['current_stock'] ?? '0'));
-                $oldAfterRestore = $oldCurrent->add($oldQuantity);
+                try {
+                    $oldAfterRestore = $oldCurrent->add($oldQuantity);
+                } catch (InvalidArgumentException) {
+                    $this->pdo->rollBack();
+                    return ['Przekroczono maksymalny dopuszczalny stan magazynowy zwracanego produktu.'];
+                }
 
                 $newCurrent = Quantity::fromDatabaseValue(Cast::string($lockedProducts[$input->productId]['current_stock'] ?? '0'));
                 if (!$newCurrent->isGreaterThanOrEqual($newQuantity)) {
@@ -201,7 +219,10 @@ final readonly class UpdateIssueHandler
         foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s'] as $format) {
             $parsed = DateTimeImmutable::createFromFormat($format, $normalized);
             if ($parsed !== false && $parsed->format($format) === $normalized) {
-                return $parsed;
+                $year = (int) $parsed->format('Y');
+                if ($year >= 1970 && $year <= 2100) {
+                    return $parsed;
+                }
             }
         }
 

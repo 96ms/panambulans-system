@@ -9,6 +9,7 @@ use App\Shared\Config\UserRole;
 use App\Shared\Security\PasswordHasher;
 use App\Shared\Security\PasswordPolicyValidator;
 use App\Shared\Value\Cast;
+use PDOException;
 
 final readonly class AdminUserHandler
 {
@@ -43,14 +44,21 @@ final readonly class AdminUserHandler
             return $errors;
         }
 
-        $this->repository->create(
-            $username,
-            $email,
-            $fullName,
-            $this->hasher->hash($password),
-            $role,
-            $mustChangePassword,
-        );
+        try {
+            $this->repository->create(
+                $username,
+                $email,
+                $fullName,
+                $this->hasher->hash($password),
+                $role,
+                $mustChangePassword,
+            );
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Ten login albo adres e-mail jest już zajęty.'];
+            }
+            throw $exception;
+        }
 
         return [];
     }
@@ -72,7 +80,11 @@ final readonly class AdminUserHandler
         $errors = $this->validateBaseFields($username, $email, $fullName, $roleRaw);
         $role = UserRole::tryFrom($roleRaw);
 
-        if ($actorUserId === $targetUserId && (!$isActive || $role !== UserRole::Admin)) {
+        if ($actorUserId === $targetUserId && !$isActive) {
+            $errors[] = 'Nie możesz dezaktywować własnego konta.';
+        }
+
+        if ($actorUserId === $targetUserId && $role !== UserRole::Admin) {
             $errors[] = 'Nie możesz odebrać sobie uprawnień administratora.';
         }
 
@@ -84,12 +96,24 @@ final readonly class AdminUserHandler
             return $errors;
         }
 
-        $this->repository->update($targetUserId, $username, $email, $fullName, $role, $isActive);
+        try {
+            $this->repository->update($targetUserId, $username, $email, $fullName, $role, $isActive);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                return ['Login lub adres e-mail jest już przypisany do innego konta.'];
+            }
+            throw $exception;
+        }
+
         return [];
     }
 
-    public function resetPassword(int $targetUserId, string $temporaryPassword): array
+    public function resetPassword(int $targetUserId, string $temporaryPassword, ?int $actorUserId = null): array
     {
+        if ($actorUserId !== null && $actorUserId === $targetUserId) {
+            return ['Aby zmienić własne hasło, użyj zakładki „Zmiana hasła”.'];
+        }
+
         $existing = $this->repository->findById($targetUserId);
         if ($existing === null) {
             return ['Nie znaleziono konta użytkownika.'];

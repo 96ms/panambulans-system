@@ -59,7 +59,10 @@ final readonly class CleaningLogHandler
     {
         $this->pdo->beginTransaction();
         try {
-            $existingStmt = $this->pdo->prepare('SELECT * FROM cleaning_logs WHERE id = :id FOR UPDATE');
+            $existingStmt = $this->pdo->prepare(
+                'SELECT id, ambulance_id, user_id, work_date, started_at, ended_at, ends_next_day, duration_minutes, notes
+                 FROM cleaning_logs WHERE id = :id FOR UPDATE'
+            );
             $existingStmt->execute(['id' => $logId]);
             $existing = $existingStmt->fetch();
 
@@ -91,14 +94,20 @@ final readonly class CleaningLogHandler
                 $oldTaskNames[] = Cast::string($item['section_name_snapshot'] ?? '') . ': ' . Cast::string($item['task_name_snapshot'] ?? '');
             }
 
-            $validated = $this->validateAndResolve($input, Cast::int($existing['ambulance_id'] ?? 0), $existingTaskIds);
+            $oldAmbulanceId = Cast::int($existing['ambulance_id'] ?? 0);
+            $oldAmbStmt = $this->pdo->prepare('SELECT code FROM ambulances WHERE id = :id LIMIT 1');
+            $oldAmbStmt->execute(['id' => $oldAmbulanceId]);
+            $oldAmbulanceCode = Cast::string($oldAmbStmt->fetchColumn());
+
+            $validated = $this->validateAndResolve($input, $oldAmbulanceId, $existingTaskIds);
             if ($validated->errors !== []) {
                 $this->pdo->rollBack();
                 return $validated->errors;
             }
 
             $oldSnapshot = [
-                'ambulance_id' => Cast::int($existing['ambulance_id'] ?? 0),
+                'ambulance_id' => $oldAmbulanceId,
+                'ambulance_code' => $oldAmbulanceCode,
                 'work_date' => Cast::string($existing['work_date'] ?? ''),
                 'started_at' => Cast::string($existing['started_at'] ?? ''),
                 'ended_at' => Cast::string($existing['ended_at'] ?? ''),
@@ -116,6 +125,7 @@ final readonly class CleaningLogHandler
 
             $newSnapshot = [
                 'ambulance_id' => $input->ambulanceId,
+                'ambulance_code' => $validated->ambulanceCode,
                 'work_date' => $input->workDate,
                 'started_at' => $validated->startedTime,
                 'ended_at' => $validated->endedTime,
@@ -169,15 +179,27 @@ final readonly class CleaningLogHandler
     {
         $errors = [];
 
-        $ambStmt = $this->pdo->prepare('SELECT id, is_active FROM ambulances WHERE id = :id LIMIT 1');
-        $ambStmt->execute(['id' => $input->ambulanceId]);
-        $amb = $ambStmt->fetch();
-        if (!is_array($amb) || ($existingAmbulanceId !== $input->ambulanceId && Cast::int($amb['is_active'] ?? 0) !== 1)) {
+        $ambulanceCode = '';
+        if ($input->ambulanceId <= 0) {
             $errors[] = 'Wybierz aktywny ambulans.';
+        } else {
+            $ambStmt = $this->pdo->prepare('SELECT id, code, is_active FROM ambulances WHERE id = :id LIMIT 1');
+            $ambStmt->execute(['id' => $input->ambulanceId]);
+            $amb = $ambStmt->fetch();
+            if (!is_array($amb) || ($existingAmbulanceId !== $input->ambulanceId && Cast::int($amb['is_active'] ?? 0) !== 1)) {
+                $errors[] = 'Wybierz aktywny ambulans.';
+            } else {
+                $ambulanceCode = Cast::string($amb['code'] ?? '');
+            }
         }
 
-        $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $input->workDate);
-        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $input->workDate) {
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $input->workDate);
+        if (
+            $parsedDate === false
+            || $parsedDate->format('Y-m-d') !== $input->workDate
+            || (int) $parsedDate->format('Y') < 1970
+            || (int) $parsedDate->format('Y') > 2100
+        ) {
             $errors[] = 'Podaj poprawną datę sprzątania.';
         }
 
@@ -232,6 +254,7 @@ final readonly class CleaningLogHandler
             startedTime: substr(trim($input->startedAt), 0, 5) . ':00',
             endedTime: substr(trim($input->endedAt), 0, 5) . ':00',
             resolvedTasks: $resolvedTasks,
+            ambulanceCode: $ambulanceCode,
         );
     }
 

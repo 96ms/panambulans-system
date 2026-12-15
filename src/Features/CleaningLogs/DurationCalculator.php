@@ -21,13 +21,13 @@ final readonly class DurationCalculator
             $duration = (self::MINUTES_PER_DAY - $startMinutes) + $endMinutes;
         } else {
             if ($endMinutes <= $startMinutes) {
-                throw new InvalidArgumentException('Godzina zakonczenia musi być poźniejsza niż godzina rozpoczęcia (chyba że zaznaczono zakonczenie po polnocy)');
+                throw new InvalidArgumentException('Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia (chyba że zaznaczono zakończenie następnego dnia).');
             }
             $duration = $endMinutes - $startMinutes;
         }
 
         if ($duration <= 0 || $duration > $this->maxDurationMinutes) {
-            throw new InvalidArgumentException(sprintf('Czas trwania sprzątania musi mieścić się w przedziale od 1 do %d minut', $this->maxDurationMinutes));
+            throw new InvalidArgumentException(sprintf('Czas trwania sprzątania musi mieścić się w przedziale od 1 do %d minut.', $this->maxDurationMinutes));
         }
 
         return $duration;
@@ -43,13 +43,13 @@ final readonly class DurationCalculator
     private function parseTimeToMinutes(string $time): int
     {
         if (preg_match('/^(\d{2}):(\d{2})(?::\d{2})?$/', trim($time), $matches) !== 1) {
-            throw new InvalidArgumentException('Nieprawidlowy format godziny (oczekiwano HH:MM)');
+            throw new InvalidArgumentException('Nieprawidłowy format godziny (oczekiwano HH:MM).');
         }
 
         $hours = (int) $matches[1];
         $minutes = (int) $matches[2];
         if ($hours < 0 || $hours > 23 || $minutes < 0 || $minutes > 59) {
-            throw new InvalidArgumentException('Nieprawidlowa godzina');
+            throw new InvalidArgumentException('Podano nieprawidłową godzinę.');
         }
 
         return ($hours * 60) + $minutes;

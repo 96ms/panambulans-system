@@ -11,6 +11,7 @@ use App\Shared\Config\IssueAuditAction;
 use App\Shared\Value\Cast;
 use App\Shared\Value\Quantity;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use PDO;
 use Throwable;
 
@@ -56,7 +57,12 @@ final readonly class CancelIssueHandler
 
             $issuedQty = Quantity::fromDatabaseValue(Cast::string($existing['quantity'] ?? '0'));
             $currentStock = Quantity::fromDatabaseValue(Cast::string($prod['current_stock'] ?? '0'));
-            $restoredStock = $currentStock->add($issuedQty);
+            try {
+                $restoredStock = $currentStock->add($issuedQty);
+            } catch (InvalidArgumentException) {
+                $this->pdo->rollBack();
+                return ['Przekroczono maksymalny dopuszczalny stan magazynowy produktu przy próbie zwrotu.'];
+            }
 
             $updateProd = $this->pdo->prepare('UPDATE products SET current_stock = :stock WHERE id = :id');
             $updateProd->execute([

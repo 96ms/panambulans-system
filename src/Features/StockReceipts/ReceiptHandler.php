@@ -26,24 +26,28 @@ final readonly class ReceiptHandler
         $errors = [];
         $quantity = null;
 
+        if ($input->productId <= 0) {
+            $errors[] = 'Wybierz produkt.';
+        }
+
         try {
             $quantity = Quantity::fromString($input->quantityRaw);
             if ($quantity->isZero()) {
                 $errors[] = 'Ilość musi być różna od zera.';
             } elseif (!$input->isCorrection && $quantity->isNegative()) {
-                $errors[] = 'Standardowe przyjęcie wymaga ilości dodatniej. Dla zmniejszenia stanu zaznacz korektę.';
+                $errors[] = 'Standardowe przyjęcie wymaga ilości dodatniej. Aby zmniejszyć stan, zaznacz korektę.';
             }
         } catch (InvalidArgumentException) {
-            $errors[] = 'Podaj poprawną wartość liczbową ilości (max 3 miejsca po przecinku).';
+            $errors[] = 'Podaj poprawną wartość liczbową ilości (maks. 3 miejsca po przecinku).';
         }
 
         $receivedAt = $this->parseDateTime($input->receivedAtRaw);
         if (!$receivedAt instanceof DateTimeImmutable) {
-            $errors[] = 'Podaj poprawną datę i godzinę czynności.';
+            $errors[] = 'Podaj poprawną datę i godzinę operacji.';
         }
 
         if ($input->isCorrection && mb_strlen($input->note, 'UTF-8') < 3) {
-            $errors[] = 'Korekta stanu wymaga podania przyczyny w polu uwagi.';
+            $errors[] = 'Korekta stanu wymaga podania przyczyny w polu uwagi (min. 3 znaki).';
         }
 
         if (mb_strlen($input->note, 'UTF-8') > $this->config->shortTextMaxLength) {
@@ -67,11 +71,16 @@ final readonly class ReceiptHandler
 
             if (!$input->isCorrection && Cast::int($product['is_active'] ?? 0) !== 1) {
                 $this->pdo->rollBack();
-                return ['Nie można rejestrować przyjęć na nieaktywny produkt.'];
+                return ['Nie można rejestrować przyjęć dla nieaktywnego produktu.'];
             }
 
             $currentStock = Quantity::fromDatabaseValue(Cast::string($product['current_stock'] ?? '0'));
-            $newStock = $currentStock->add($quantity);
+            try {
+                $newStock = $currentStock->add($quantity);
+            } catch (InvalidArgumentException) {
+                $this->pdo->rollBack();
+                return ['Przekroczono maksymalny dopuszczalny stan magazynowy produktu.'];
+            }
 
             if ($newStock->isNegative()) {
                 $this->pdo->rollBack();
@@ -135,7 +144,10 @@ final readonly class ReceiptHandler
         foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s'] as $format) {
             $parsed = DateTimeImmutable::createFromFormat($format, $normalized);
             if ($parsed !== false && $parsed->format($format) === $normalized) {
-                return $parsed;
+                $year = (int) $parsed->format('Y');
+                if ($year >= 1970 && $year <= 2100) {
+                    return $parsed;
+                }
             }
         }
 

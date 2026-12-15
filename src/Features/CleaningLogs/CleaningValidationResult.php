@@ -12,5 +12,6 @@ final readonly class CleaningValidationResult
         public string $startedTime,
         public string $endedTime,
         public array $resolvedTasks,
+        public string $ambulanceCode = '',
     ) {}
 }
