@@ -17,8 +17,9 @@ final readonly class ProductRepository
         $params = [];
 
         if ($query !== '') {
-            $conditions[] = '(p.name LIKE :q_name OR p.description LIKE :q_desc)';
-            $like = '%' . $query . '%';
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query);
+            $conditions[] = "(p.name LIKE :q_name ESCAPE '!' OR p.description LIKE :q_desc ESCAPE '!')";
+            $like = '%' . $escaped . '%';
             $params['q_name'] = $like;
             $params['q_desc'] = $like;
         }
@@ -40,7 +41,20 @@ final readonly class ProductRepository
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $sql = "SELECT p.id, p.name, p.description, p.current_stock, p.is_active,
                        c.name AS category_name, u.symbol AS unit_symbol
                 FROM products p
@@ -54,20 +68,22 @@ final readonly class ProductRepository
         foreach ($params as $key => $value) {
             $stmt->bindValue(':' . $key, $value);
         }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         return [
             'items' => $stmt->fetchAll(),
             'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
         ];
     }
 
     public function findActiveProducts(): array
     {
         $stmt = $this->pdo->query(
-            'SELECT p.id, p.name, p.current_stock, u.symbol AS unit_symbol
+            'SELECT p.id, p.name, p.current_stock, p.is_active, u.symbol AS unit_symbol
              FROM products p
              INNER JOIN measurement_units u ON u.id = p.unit_id
              WHERE p.is_active = 1
@@ -75,6 +91,24 @@ final readonly class ProductRepository
         );
 
         return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
+    public function findActiveOrId(int $id): array
+    {
+        if ($id <= 0) {
+            return $this->findActiveProducts();
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT p.id, p.name, p.current_stock, p.is_active, u.symbol AS unit_symbol
+             FROM products p
+             INNER JOIN measurement_units u ON u.id = p.unit_id
+             WHERE p.is_active = 1 OR p.id = :id
+             ORDER BY p.is_active DESC, p.name ASC'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchAll();
     }
 
     public function findAllForFilter(): array

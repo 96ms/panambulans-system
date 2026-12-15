@@ -81,7 +81,20 @@ final readonly class CleaningLogRepository
         $countStmt->execute();
         $total = Cast::int($countStmt->fetchColumn());
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $stmt = $this->pdo->prepare(
             "SELECT l.id, l.user_id, l.work_date, l.started_at, l.ended_at, l.ends_next_day, l.duration_minutes, l.notes,
                     a.code AS ambulance_code, u.full_name AS user_name
@@ -95,17 +108,24 @@ final readonly class CleaningLogRepository
         if ($onlyUserId !== null) {
             $stmt->bindValue(':user_id', $onlyUserId, PDO::PARAM_INT);
         }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        return ['items' => $stmt->fetchAll(), 'total' => $total];
+        return [
+            'items' => $stmt->fetchAll(),
+            'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
+        ];
     }
 
     public function findById(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT l.*, a.code AS ambulance_code, u.full_name AS user_name
+            'SELECT l.id, l.ambulance_id, l.user_id, l.work_date, l.started_at, l.ended_at,
+                    l.ends_next_day, l.duration_minutes, l.notes,
+                    a.code AS ambulance_code, u.full_name AS user_name
              FROM cleaning_logs l
              INNER JOIN ambulances a ON a.id = l.ambulance_id
              INNER JOIN users u ON u.id = l.user_id
@@ -134,7 +154,8 @@ final readonly class CleaningLogRepository
     public function findAudits(int $logId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT aud.*, u.full_name AS changed_by_name
+            'SELECT aud.id, aud.previous_payload_json, aud.new_payload_json, aud.changed_at,
+                    u.full_name AS changed_by_name
              FROM cleaning_log_audits aud
              INNER JOIN users u ON u.id = aud.changed_by_user_id
              WHERE aud.cleaning_log_id = :id

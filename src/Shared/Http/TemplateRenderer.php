@@ -7,7 +7,9 @@ namespace App\Shared\Http;
 use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\AppConfig;
 use App\Shared\Security\CsrfTokenManager;
+use Closure;
 use RuntimeException;
+use Throwable;
 
 final readonly class TemplateRenderer
 {
@@ -25,7 +27,7 @@ final readonly class TemplateRenderer
         ?string $flashError = null,
         ?string $pageTitle = null,
     ): string {
-        $content = $this->renderPartial($template, $data);
+        $content = $this->renderPartial($template, array_merge(['currentUser' => $currentUser], $data));
 
         return $this->renderPartial('layout', [
             'appName' => $this->config->appName,
@@ -51,12 +53,27 @@ final readonly class TemplateRenderer
         $url = fn(string $path): string => $this->url->to($path);
         $csrfField = fn(): string => '<input type="hidden" name="_csrf" value="' . HtmlEscaper::escape($this->csrf->token()) . '">';
 
-        extract($data, EXTR_SKIP);
+        $renderIsolated = static function (
+            string $__targetPath,
+            array $__data,
+            Closure $e,
+            Closure $url,
+            Closure $csrfField,
+        ): string {
+            extract($__data, EXTR_SKIP);
+            ob_start();
+            try {
+                require $__targetPath;
+                $output = ob_get_clean();
+                return is_string($output) ? $output : '';
+            } catch (Throwable $exception) {
+                if (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                throw $exception;
+            }
+        };
 
-        ob_start();
-        require $realTarget;
-        $output = ob_get_clean();
-
-        return is_string($output) ? $output : '';
+        return $renderIsolated($realTarget, $data, $e, $url, $csrfField);
     }
 }

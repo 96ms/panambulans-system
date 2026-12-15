@@ -10,18 +10,24 @@ final readonly class Quantity
 {
     private const int SCALE = 1000;
     private const int MAX_WHOLE_DIGITS = 9;
+    private const int MAX_MILLI_UNITS = 999_999_999_999;
 
-    private function __construct(private int $milliUnits) {}
+    private function __construct(private int $milliUnits)
+    {
+        if ($milliUnits < -self::MAX_MILLI_UNITS || $milliUnits > self::MAX_MILLI_UNITS) {
+            throw new InvalidArgumentException('Wartość ilości przekracza maksymalny dopuszczalny zakres.');
+        }
+    }
 
     public static function fromString(string $raw): self
     {
         $normalized = str_replace(',', '.', trim($raw));
         if (preg_match('/^(-?)(\d+)(?:\.(\d{1,3}))?$/', $normalized, $matches) !== 1) {
-            throw new InvalidArgumentException('Nieprawidłowy format ilości');
+            throw new InvalidArgumentException('Nieprawidłowy format ilości.');
         }
 
         if (strlen(ltrim($matches[2], '0')) > self::MAX_WHOLE_DIGITS) {
-            throw new InvalidArgumentException('Wartość ilości przekracza maksymalny dopuszczalny zakres');
+            throw new InvalidArgumentException('Wartość ilości przekracza maksymalny dopuszczalny zakres.');
         }
 
         $sign = $matches[1] === '-' ? -1 : 1;

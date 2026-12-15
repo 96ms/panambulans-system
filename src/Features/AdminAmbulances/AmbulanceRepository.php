@@ -18,8 +18,25 @@ final readonly class AmbulanceRepository
 
     public function findActive(): array
     {
-        $stmt = $this->pdo->query('SELECT id, code, registration_number FROM ambulances WHERE is_active = 1 ORDER BY code ASC');
+        $stmt = $this->pdo->query('SELECT id, code, registration_number, is_active FROM ambulances WHERE is_active = 1 ORDER BY code ASC');
         return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
+    public function findActiveOrId(int $id): array
+    {
+        if ($id <= 0) {
+            return $this->findActive();
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, code, registration_number, is_active
+             FROM ambulances
+             WHERE is_active = 1 OR id = :id
+             ORDER BY is_active DESC, code ASC'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchAll();
     }
 
     public function findById(int $id): ?array

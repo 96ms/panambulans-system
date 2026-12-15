@@ -6,7 +6,6 @@ namespace App\Features\AdminDictionaries;
 
 use PDO;
 
-// doing this without lombok is crap :O
 final readonly class DictionaryRepository
 {
     public function __construct(private PDO $pdo) {}
@@ -19,8 +18,29 @@ final readonly class DictionaryRepository
 
     public function activeCategories(): array
     {
-        $stmt = $this->pdo->query('SELECT id, name FROM product_categories WHERE is_active = 1 ORDER BY name ASC');
+        $stmt = $this->pdo->query('SELECT id, name, is_active FROM product_categories WHERE is_active = 1 ORDER BY name ASC');
         return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
+    public function activeCategoriesOrId(int $id): array
+    {
+        if ($id <= 0) {
+            return $this->activeCategories();
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, name, is_active FROM product_categories WHERE is_active = 1 OR id = :id ORDER BY is_active DESC, name ASC'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function categoryExistsById(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM product_categories WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() !== false;
     }
 
     public function createCategory(string $name): void
@@ -56,8 +76,29 @@ final readonly class DictionaryRepository
 
     public function activeUnits(): array
     {
-        $stmt = $this->pdo->query('SELECT id, name, symbol FROM measurement_units WHERE is_active = 1 ORDER BY name ASC');
+        $stmt = $this->pdo->query('SELECT id, name, symbol, is_active FROM measurement_units WHERE is_active = 1 ORDER BY name ASC');
         return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
+    public function activeUnitsOrId(int $id): array
+    {
+        if ($id <= 0) {
+            return $this->activeUnits();
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, name, symbol, is_active FROM measurement_units WHERE is_active = 1 OR id = :id ORDER BY is_active DESC, name ASC'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function unitExistsById(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM measurement_units WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() !== false;
     }
 
     public function createUnit(string $name, string $symbol): void
@@ -131,6 +172,13 @@ final readonly class DictionaryRepository
              ORDER BY s.sort_order ASC, t.sort_order ASC, t.id ASC'
         );
         return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
+    public function taskExistsById(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM cleaning_tasks WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() !== false;
     }
 
     public function createCleaningTask(int $sectionId, string $name, bool $isPeriodic, int $sortOrder): void

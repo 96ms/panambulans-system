@@ -21,7 +21,7 @@ final readonly class InventoryHistoryRepository
             $params['product_id'] = $productId;
         }
 
-        if ($operationType instanceof \App\Shared\Config\InventoryOperationType) {
+        if ($operationType instanceof InventoryOperationType) {
             $conditions[] = 'l.operation_type = :op_type';
             $params['op_type'] = $operationType->value;
         }
@@ -42,7 +42,20 @@ final readonly class InventoryHistoryRepository
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $stmt = $this->pdo->prepare(
             "SELECT l.id, l.operation_type, l.reference_id, l.quantity_delta, l.stock_after, l.description, l.occurred_at,
                     p.name AS product_name, u.symbol AS unit_symbol, usr.full_name AS user_name
@@ -57,13 +70,15 @@ final readonly class InventoryHistoryRepository
         foreach ($params as $key => $val) {
             $stmt->bindValue(':' . $key, $val);
         }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         return [
             'items' => $stmt->fetchAll(),
             'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
         ];
     }
 }

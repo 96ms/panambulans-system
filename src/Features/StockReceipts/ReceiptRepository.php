@@ -15,7 +15,20 @@ final readonly class ReceiptRepository
         $countStmt = $this->pdo->query('SELECT COUNT(*) FROM stock_receipts');
         $total = $countStmt !== false ? (int) $countStmt->fetchColumn() : 0;
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.quantity, r.is_correction, r.note, r.received_at,
                     p.name AS product_name, u.symbol AS unit_symbol, usr.full_name AS user_name
@@ -26,13 +39,15 @@ final readonly class ReceiptRepository
              ORDER BY r.received_at DESC, r.id DESC
              LIMIT :limit OFFSET :offset'
         );
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         return [
             'items' => $stmt->fetchAll(),
             'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
         ];
     }
 }

@@ -22,6 +22,17 @@ final readonly class AdminUserRepository
         return $stmt !== false ? $stmt->fetchAll() : [];
     }
 
+    public function findAllForFilter(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT id, full_name
+             FROM users
+             ORDER BY full_name ASC'
+        );
+
+        return $stmt !== false ? $stmt->fetchAll() : [];
+    }
+
     public function findById(int $id): ?array
     {
         $stmt = $this->pdo->prepare(

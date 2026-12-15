@@ -88,7 +88,20 @@ final readonly class ReportRepository
         $countStmt->execute($filter->params);
         $total = Cast::int($countStmt->fetchColumn());
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $stmt = $this->pdo->prepare(
             "SELECT i.id, i.issued_at, i.quantity, a.code AS ambulance_code,
                     p.name AS product_name, u.symbol AS unit_symbol, usr.full_name AS user_name
@@ -104,11 +117,16 @@ final readonly class ReportRepository
         foreach ($filter->params as $key => $val) {
             $stmt->bindValue(':' . (string) $key, $val);
         }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        return ['items' => $stmt->fetchAll(), 'total' => $total];
+        return [
+            'items' => $stmt->fetchAll(),
+            'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
+        ];
     }
 
     public function detailedIssuesForExport(
@@ -174,7 +192,20 @@ final readonly class ReportRepository
         $countStmt->execute($filter->params);
         $total = Cast::int($countStmt->fetchColumn());
 
-        $offset = max(0, ($page - 1) * $perPage);
+        $perPageSafe = max(1, $perPage);
+        $totalPages = max(1, (int) ceil($total / $perPageSafe));
+        $effectivePage = min(max(1, $page), $totalPages);
+
+        if ($total === 0) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 1,
+            ];
+        }
+
+        $offset = ($effectivePage - 1) * $perPageSafe;
         $stmt = $this->pdo->prepare(
             "SELECT l.id, l.work_date, l.started_at, l.ended_at, l.ends_next_day, l.duration_minutes,
                     a.code AS ambulance_code, u.full_name AS user_name
@@ -188,11 +219,16 @@ final readonly class ReportRepository
         foreach ($filter->params as $key => $val) {
             $stmt->bindValue(':' . (string) $key, $val);
         }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $perPageSafe, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        return ['items' => $stmt->fetchAll(), 'total' => $total];
+        return [
+            'items' => $stmt->fetchAll(),
+            'total' => $total,
+            'page' => $effectivePage,
+            'totalPages' => $totalPages,
+        ];
     }
 
     private function buildIssuesFilter(string $dateFrom, string $dateTo, int $productId, int $ambulanceId, int $userId): SqlFilter

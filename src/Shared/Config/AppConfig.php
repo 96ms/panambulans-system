@@ -147,6 +147,9 @@ final readonly class AppConfig
             ? max(50, self::intVal($export, 'max_pdf_rows'))
             : 1000;
 
+        $reportMinYear = max(1970, self::intVal($limits, 'report_min_year'));
+        $reportMaxYear = max($reportMinYear, self::intVal($limits, 'report_max_year'));
+
         return new self(
             rootPath: $root,
             appName: self::requireString($app, 'name'),
@@ -206,8 +209,8 @@ final readonly class AppConfig
             emailMaxLength: max(64, self::intVal($limits, 'email_max')),
             shortTextMaxLength: max(100, self::intVal($limits, 'short_text_max')),
             longTextMaxLength: max(200, self::intVal($limits, 'long_text_max')),
-            reportMinYear: self::intVal($limits, 'report_min_year'),
-            reportMaxYear: self::intVal($limits, 'report_max_year'),
+            reportMinYear: $reportMinYear,
+            reportMaxYear: $reportMaxYear,
             csvDelimiter: self::requireString($export, 'csv_delimiter'),
             csvEnclosure: self::requireString($export, 'csv_enclosure'),
             exportMaxCsvRows: $maxCsvRows,

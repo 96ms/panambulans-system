@@ -152,7 +152,8 @@ CREATE TABLE IF NOT EXISTS inventory_ledger (
     CONSTRAINT fk_ledger_user FOREIGN KEY (user_id) REFERENCES users (id),
     KEY idx_ledger_occurred_at (occurred_at),
     KEY idx_ledger_product_occurred (product_id, occurred_at),
-    KEY idx_ledger_user_occurred (user_id, occurred_at)
+    KEY idx_ledger_user_occurred (user_id, occurred_at),
+    KEY idx_ledger_op_occurred (operation_type, occurred_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS cleaning_sections (
