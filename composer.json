@@ -1,6 +1,6 @@
 {
     "name": "internal/panambulans-system",
-    "description": "Project in PHP to improve skills xd",
+    "description": "System ewidencji magazynu głównego, wydań do ambulansów oraz kart sprzątania pojazdów.",
     "type": "project",
     "require": {
         "php": ">=8.3",

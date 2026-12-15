@@ -26,7 +26,7 @@ if (is_file($rootPath . '/.env')) {
 
 $rawConfig = require $rootPath . '/config/app.php';
 if (!is_array($rawConfig)) {
-    fwrite(STDERR, "Invalid configuration.\n");
+    fwrite(STDERR, "Nieprawidłowy plik konfiguracji.\n");
     exit(1);
 }
 
@@ -39,7 +39,7 @@ $fullName = $argv[3] ?? '';
 $password = $argv[4] ?? '';
 
 if ($username === '' || $email === '' || $fullName === '' || $password === '') {
-    fwrite(STDERR, "Uzycie: php bin/create-admin.php <username> <email> \"<full_name>\" \"<password>\"\n");
+    fwrite(STDERR, "Użycie: php bin/create-admin.php <username> <email> \"<full_name>\" \"<password>\"\n");
     exit(1);
 }
 
@@ -53,9 +53,9 @@ $handler = new AdminUserHandler(
 $errors = $handler->createUser($username, $email, $fullName, UserRole::Admin->value, $password, false);
 if ($errors !== []) {
     foreach ($errors as $error) {
-        fwrite(STDERR, 'Error: ' . Cast::string($error) . "\n");
+        fwrite(STDERR, 'Błąd: ' . Cast::string($error) . "\n");
     }
     exit(1);
 }
 
-fwrite(STDOUT, "Konto administratora utworzone pomyslnie.\n");
+fwrite(STDOUT, "Konto administratora zostało utworzone pomyślnie.\n");
