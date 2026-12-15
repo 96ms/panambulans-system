@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shared\Security;
 
+use FilesystemIterator;
 use RuntimeException;
+use SplFileInfo;
+use Throwable;
 
 final readonly class FileRateLimiter
 {
@@ -35,9 +38,12 @@ final readonly class FileRateLimiter
                 throw new RuntimeException('Cannot acquire rate limit lock.');
             }
 
-            $timestamps = $this->readTimestamps($handle, $now - $windowSeconds);
+            $read = $this->readTimestamps($handle, $now - $windowSeconds);
+            $timestamps = $read['timestamps'];
             if (count($timestamps) >= $maxAttempts) {
-                $this->writeTimestamps($handle, $timestamps);
+                if ($read['pruned']) {
+                    $this->writeTimestamps($handle, $timestamps);
+                }
                 return false;
             }
 
@@ -69,9 +75,11 @@ final readonly class FileRateLimiter
                 return false;
             }
 
-            $timestamps = $this->readTimestamps($handle, $now - $windowSeconds);
-            $this->writeTimestamps($handle, $timestamps);
-            return count($timestamps) >= $maxAttempts;
+            $read = $this->readTimestamps($handle, $now - $windowSeconds);
+            if ($read['pruned']) {
+                $this->writeTimestamps($handle, $read['timestamps']);
+            }
+            return count($read['timestamps']) >= $maxAttempts;
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);
@@ -88,8 +96,12 @@ final readonly class FileRateLimiter
 
     public function purgeExpired(?int $now = null): int
     {
-        $files = glob(rtrim($this->storageDirectory, '/') . '/*.json');
-        if (!is_array($files)) {
+        try {
+            $iterator = new FilesystemIterator(
+                $this->storageDirectory,
+                FilesystemIterator::SKIP_DOTS | FilesystemIterator::CURRENT_AS_FILEINFO
+            );
+        } catch (Throwable) {
             return 0;
         }
 
@@ -97,14 +109,17 @@ final readonly class FileRateLimiter
         $deleted = 0;
         $inspected = 0;
 
-        foreach ($files as $file) {
+        foreach ($iterator as $fileInfo) {
             if ($inspected >= self::MAX_GC_FILES_PER_RUN) {
                 break;
             }
+            if (!$fileInfo instanceof SplFileInfo || !$fileInfo->isFile() || $fileInfo->getExtension() !== 'json') {
+                continue;
+            }
             $inspected++;
 
-            $mtime = @filemtime($file);
-            if ($mtime !== false && ($currentTime - $mtime) > $this->fileTtlSeconds && @unlink($file)) {
+            $mtime = @$fileInfo->getMTime();
+            if ($mtime !== false && ($currentTime - $mtime) > $this->fileTtlSeconds && @unlink($fileInfo->getPathname())) {
                 $deleted++;
             }
         }
@@ -127,28 +142,31 @@ final readonly class FileRateLimiter
     private function readTimestamps(mixed $handle, int $cutoff): array
     {
         if (!is_resource($handle)) {
-            return [];
+            return ['timestamps' => [], 'pruned' => false];
         }
 
         rewind($handle);
         $raw = stream_get_contents($handle);
         if (!is_string($raw) || $raw === '') {
-            return [];
+            return ['timestamps' => [], 'pruned' => false];
         }
 
         $decoded = json_decode($raw, true);
         if (!is_array($decoded)) {
-            return [];
+            return ['timestamps' => [], 'pruned' => true];
         }
 
         $filtered = [];
+        $pruned = false;
         foreach ($decoded as $item) {
             if (is_int($item) && $item > $cutoff) {
                 $filtered[] = $item;
+            } else {
+                $pruned = true;
             }
         }
 
-        return $filtered;
+        return ['timestamps' => $filtered, 'pruned' => $pruned];
     }
 
     private function writeTimestamps(mixed $handle, array $timestamps): void

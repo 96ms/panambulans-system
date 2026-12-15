@@ -18,6 +18,9 @@ final readonly class Application
     public function handle(Request $request): Response
     {
         $response = $this->dispatch($request);
+        if ($request->method === 'HEAD') {
+            $response = $response->withoutBody();
+        }
         return $this->ctx->securityHeaders->apply($request, $response);
     }
 
@@ -49,14 +52,29 @@ final readonly class Application
             $currentUser = $auth->user;
 
             $dispatcher = RouterFactory::createDispatcher($this->ctx);
-            $routeInfo = $dispatcher->dispatch($request->method, $request->path);
+            $dispatchMethod = $request->method === 'HEAD' ? 'GET' : $request->method;
+            $routeInfo = $dispatcher->dispatch($dispatchMethod, $request->path);
 
             if ($routeInfo[0] === Dispatcher::NOT_FOUND) {
                 return $this->ctx->errorRenderer->render(404, 'Żądana strona nie istnieje.', $currentUser);
             }
 
             if ($routeInfo[0] === Dispatcher::METHOD_NOT_ALLOWED) {
-                return $this->ctx->errorRenderer->render(405, 'Niedozwolona metoda żądania.', $currentUser);
+                $allowedMethods = [];
+                if (is_array($routeInfo[1] ?? null)) {
+                    foreach ($routeInfo[1] as $method) {
+                        if (is_string($method)) {
+                            $allowedMethods[] = $method;
+                        }
+                    }
+                }
+                if (in_array('GET', $allowedMethods, true) && !in_array('HEAD', $allowedMethods, true)) {
+                    $allowedMethods[] = 'HEAD';
+                }
+                $response = $this->ctx->errorRenderer->render(405, 'Niedozwolona metoda żądania.', $currentUser);
+                return $allowedMethods !== []
+                    ? $response->withHeaders(['Allow' => implode(', ', $allowedMethods)])
+                    : $response;
             }
 
             $definition = $routeInfo[1] ?? null;
@@ -74,7 +92,7 @@ final readonly class Application
                     return Response::redirect($this->ctx->url->to('/login'));
                 }
 
-                if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyString('_csrf'))) {
+                if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyRawString('_csrf'))) {
                     return $this->ctx->errorRenderer->render(
                         403,
                         'Nieprawidłowy lub wygasły token bezpieczeństwa CSRF.',
@@ -106,7 +124,7 @@ final readonly class Application
                     : $this->ctx->errorRenderer->render(500, 'Nieprawidłowa odpowiedź.', $currentUser);
             }
 
-            if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyString('_csrf'))) {
+            if ($isMutatingMethod && !$this->ctx->csrf->verify($request->bodyRawString('_csrf'))) {
                 return $this->ctx->errorRenderer->render(
                     403,
                     'Nieprawidłowy lub wygasły token bezpieczeństwa CSRF.',

@@ -38,6 +38,8 @@ final readonly class PdfExporter
         $options = new Options();
         $options->set('defaultFont', $this->config->pdfFont);
         $options->set('isRemoteEnabled', false);
+        $options->set('isPhpEnabled', false);
+        $options->set('chroot', $this->config->rootPath);
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html, 'UTF-8');

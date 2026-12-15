@@ -25,10 +25,12 @@ final readonly class Response
 
     public static function redirect(string $location, int $statusCode = 302): self
     {
+        $safeLocation = str_replace(["\r", "\n", "\0"], '', $location);
+
         return new self(
             statusCode: $statusCode,
             body: '',
-            headers: ['Location' => $location],
+            headers: ['Location' => $safeLocation],
         );
     }
 
@@ -55,11 +57,22 @@ final readonly class Response
         );
     }
 
+    public function withoutBody(): self
+    {
+        return new self(
+            statusCode: $this->statusCode,
+            body: '',
+            headers: $this->headers,
+        );
+    }
+
     public function send(): void
     {
         http_response_code($this->statusCode);
         foreach ($this->headers as $name => $value) {
-            header(sprintf('%s: %s', (string) $name, Cast::string($value)), true);
+            $safeName = str_replace(["\r", "\n", "\0", ':'], '', (string) $name);
+            $safeValue = str_replace(["\r", "\n", "\0"], '', Cast::string($value));
+            header(sprintf('%s: %s', $safeName, $safeValue), true);
         }
         echo $this->body;
     }

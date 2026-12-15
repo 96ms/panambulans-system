@@ -28,7 +28,7 @@ final readonly class CsvExporter
             throw new RuntimeException('Cannot allocate temporary stream for CSV.');
         }
 
-        $safeHeaders = array_map(static fn(mixed $h): string => Cast::string($h), $headers);
+        $safeHeaders = array_map($this->sanitizeCell(...), $headers);
         fwrite($handle, "\xEF\xBB\xBF");
         fputcsv($handle, $safeHeaders, $this->config->csvDelimiter, $this->config->csvEnclosure, '\\');
         foreach ($rows as $row) {
@@ -50,7 +50,16 @@ final readonly class CsvExporter
     private function sanitizeCell(mixed $cell): string
     {
         $str = Cast::string($cell);
-        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        if ($str === '') {
+            return '';
+        }
+
+        if (in_array($str[0], ['=', '+', '-', '@', "\t", "\r", "\n"], true)) {
+            return "'" . $str;
+        }
+
+        $trimmedLeft = ltrim($str, " \t\r\n");
+        if ($trimmedLeft !== '' && in_array($trimmedLeft[0], ['=', '+', '-', '@'], true)) {
             return "'" . $str;
         }
 

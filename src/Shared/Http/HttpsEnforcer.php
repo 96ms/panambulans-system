@@ -62,11 +62,11 @@ final readonly class HttpsEnforcer
             return Response::html('Wymagane jest szyfrowane połączenie HTTPS.', 403);
         }
 
-        $rawUri = $request->serverString('REQUEST_URI');
-        $pathAndQuery = $rawUri !== '' ? $rawUri : '/';
-        if (!str_starts_with($pathAndQuery, '/')) {
-            $pathAndQuery = '/' . ltrim($pathAndQuery, '/');
-        }
+        $rawUri = str_replace(["\r", "\n", "\0"], '', $request->serverString('REQUEST_URI'));
+        $parsedPath = parse_url($rawUri, PHP_URL_PATH);
+        $parsedQuery = parse_url($rawUri, PHP_URL_QUERY);
+        $path = is_string($parsedPath) && $parsedPath !== '' ? '/' . ltrim($parsedPath, '/') : '/';
+        $pathAndQuery = is_string($parsedQuery) && $parsedQuery !== '' ? $path . '?' . $parsedQuery : $path;
 
         $parsed = parse_url($this->config->appUrl);
         $host = is_array($parsed) && isset($parsed['host']) ? $parsed['host'] : '';

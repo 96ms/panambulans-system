@@ -33,7 +33,7 @@ final readonly class LoginHandler
             $this->config->rateLimitLoginIpMaxAttempts,
             $this->config->rateLimitLoginWindowSeconds
         )) {
-            return new LoginResult(false, true, 'Zbyt wiele prób logowania z tego adresu IP.');
+            return new LoginResult(false, true, 'Zbyt wiele prób logowania z tego adresu IP. Spróbuj ponownie za kilka minut.');
         }
 
         if ($this->rateLimiter->tooManyAttempts(
@@ -42,7 +42,7 @@ final readonly class LoginHandler
             $this->config->rateLimitLoginMaxAttempts,
             $this->config->rateLimitLoginWindowSeconds
         )) {
-            return new LoginResult(false, true, 'Zbyt wiele nieudanych prób logowania.');
+            return new LoginResult(false, true, 'Zbyt wiele nieudanych prób logowania dla tego konta. Spróbuj ponownie później.');
         }
 
         if ($identifier === '' || $input->password === '') {
@@ -53,10 +53,7 @@ final readonly class LoginHandler
         $userRow = $this->repository->findByIdentifier($identifier);
         if ($userRow === null || Cast::int($userRow['is_active'] ?? 0) !== 1) {
             $this->recordFailure($clientIp, $normalizedKey);
-            if ($this->passwordHasher->verifyDummy($input->password)) {
-                return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
-            }
-
+            $this->passwordHasher->verifyDummy($input->password);
             return new LoginResult(false, false, 'Nieprawidłowy login, adres e-mail lub hasło.');
         }
 

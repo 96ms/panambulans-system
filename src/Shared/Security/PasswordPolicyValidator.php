@@ -37,12 +37,8 @@ final readonly class PasswordPolicyValidator
         }
 
         $lowerPassword = mb_strtolower($password, 'UTF-8');
-        foreach ($forbiddenFragments as $fragment) {
-            $clean = mb_strtolower(trim(Cast::string($fragment)), 'UTF-8');
-            if (mb_strlen($clean, 'UTF-8') >= $this->config->passwordFragmentMinLength && str_contains($lowerPassword, $clean)) {
-                $errors[] = 'Hasło nie może zawierać Twojego loginu, adresu e-mail ani imienia/nazwiska.';
-                break;
-            }
+        if ($this->containsForbiddenFragment($lowerPassword, $forbiddenFragments)) {
+            $errors[] = 'Hasło nie może zawierać Twojego loginu, adresu e-mail ani imienia/nazwiska.';
         }
 
         if ($this->isWeakLocal($lowerPassword)) {
@@ -57,17 +53,62 @@ final readonly class PasswordPolicyValidator
         return $errors;
     }
 
+    private function containsForbiddenFragment(string $lowerPassword, array $forbiddenFragments): bool
+    {
+        $minLen = $this->config->passwordFragmentMinLength;
+        $tokenMinLen = max(4, $minLen);
+
+        foreach ($forbiddenFragments as $fragment) {
+            $clean = mb_strtolower(trim(Cast::string($fragment)), 'UTF-8');
+            if ($clean === '') {
+                continue;
+            }
+
+            if (mb_strlen($clean, 'UTF-8') >= $minLen && str_contains($lowerPassword, $clean)) {
+                return true;
+            }
+
+            $localPart = str_contains($clean, '@') ? (strstr($clean, '@', true) ?: $clean) : $clean;
+            $parts = preg_split('/[\s._-]+/u', $localPart);
+            if (!is_array($parts)) {
+                continue;
+            }
+
+            foreach ($parts as $part) {
+                if (mb_strlen($part, 'UTF-8') >= $tokenMinLen && str_contains($lowerPassword, $part)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function isWeakLocal(string $normalized): bool
     {
-        if (in_array(trim($normalized), $this->config->weakPasswords, true)) {
+        $trimmed = trim($normalized);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        foreach ($this->config->weakPasswords as $weak) {
+            if ($trimmed === mb_strtolower(trim($weak), 'UTF-8')) {
+                return true;
+            }
+        }
+
+        if (preg_match('/^(.)\1+$/u', $trimmed) === 1) {
             return true;
         }
 
-        if (preg_match('/^(.)\1+$/u', trim($normalized)) === 1) {
-            return true;
+        if (mb_strlen($trimmed, 'UTF-8') < 4) {
+            return false;
         }
 
-        return str_contains('01234567890123456789', $normalized)
-            || str_contains('abcdefghijklmnopqrstuvwxyz', $normalized);
+        return str_contains('01234567890123456789', $trimmed)
+            || str_contains('98765432109876543210', $trimmed)
+            || str_contains('abcdefghijklmnopqrstuvwxyz', $trimmed)
+            || str_contains('zyxwvutsrqponmlkjihgfedcba', $trimmed)
+            || str_contains('qwertyuiopasdfghjklzxcvbnm', $trimmed);
     }
 }

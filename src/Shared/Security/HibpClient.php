@@ -21,7 +21,11 @@ final readonly class HibpClient
                 'method' => 'GET',
                 'timeout' => $this->config->hibpTimeoutSeconds,
                 'header' => sprintf("User-Agent: %s\r\nAdd-Padding: true\r\n", $this->config->hibpUserAgent),
-                'ignore_errors' => true,
+                'ignore_errors' => false,
+            ],
+            'ssl' => [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
             ],
         ]);
 
@@ -30,18 +34,26 @@ final readonly class HibpClient
             return null;
         }
 
-        $lines = preg_split('/\r\n|\r|\n/', $response);
-        if (!is_array($lines)) {
+        $lines = preg_split('/\r\n|\r|\n/', trim($response));
+        if (!is_array($lines) || $lines === []) {
             return null;
         }
 
+        $hasValidEntry = false;
         foreach ($lines as $line) {
-            $parts = explode(':', trim($line), 2);
-            if (count($parts) === 2 && hash_equals(strtoupper($parts[0]), $suffix)) {
-                return ((int) $parts[1]) > 0;
+            $trimmedLine = trim($line);
+            if ($trimmedLine === '') {
+                continue;
+            }
+            if (preg_match('/^([0-9A-Fa-f]{35}):(\d+)$/', $trimmedLine, $matches) !== 1) {
+                return null;
+            }
+            $hasValidEntry = true;
+            if (hash_equals(strtoupper($matches[1]), $suffix)) {
+                return ((int) $matches[2]) > 0;
             }
         }
 
-        return false;
+        return $hasValidEntry ? false : null;
     }
 }

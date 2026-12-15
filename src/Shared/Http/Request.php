@@ -22,7 +22,7 @@ final readonly class Request
         $uriPath = parse_url($rawUri, PHP_URL_PATH);
         $path = is_string($uriPath) ? $uriPath : '/';
 
-        if ($basePath !== '' && str_starts_with($path, $basePath)) {
+        if ($basePath !== '' && ($path === $basePath || str_starts_with($path, $basePath . '/'))) {
             $path = substr($path, strlen($basePath));
             if ($path === '') {
                 $path = '/';
