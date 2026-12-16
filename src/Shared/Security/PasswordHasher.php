@@ -29,7 +29,7 @@ final readonly class PasswordHasher
         return password_verify($plainPassword, $hash);
     }
 
-    public function verifyDummy(string $plainPassword): void
+    public function verifyDummy(string $plainPassword): bool
     {
         $bounded = substr($plainPassword, 0, $this->maxVerifyBytes());
         $dummy = match ($this->config->passwordAlgo) {
@@ -37,7 +37,7 @@ final readonly class PasswordHasher
             PasswordHashAlgorithm::Bcrypt => self::DUMMY_BCRYPT_HASH,
         };
 
-        password_verify($bounded, $dummy);
+        return password_verify($bounded, $dummy);
     }
 
     public function needsRehash(string $hash): bool

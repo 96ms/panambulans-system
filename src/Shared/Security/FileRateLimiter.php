@@ -38,10 +38,10 @@ final readonly class FileRateLimiter
                 throw new RuntimeException('Cannot acquire rate limit lock.');
             }
 
-            $read = $this->readTimestamps($handle, $now - $windowSeconds);
-            $timestamps = $read['timestamps'];
+            $pruned = false;
+            $timestamps = $this->readTimestamps($handle, $now - $windowSeconds, $pruned);
             if (count($timestamps) >= $maxAttempts) {
-                if ($read['pruned']) {
+                if ($pruned) {
                     $this->writeTimestamps($handle, $timestamps);
                 }
                 return false;
@@ -75,11 +75,12 @@ final readonly class FileRateLimiter
                 return false;
             }
 
-            $read = $this->readTimestamps($handle, $now - $windowSeconds);
-            if ($read['pruned']) {
-                $this->writeTimestamps($handle, $read['timestamps']);
+            $pruned = false;
+            $timestamps = $this->readTimestamps($handle, $now - $windowSeconds, $pruned);
+            if ($pruned) {
+                $this->writeTimestamps($handle, $timestamps);
             }
-            return count($read['timestamps']) >= $maxAttempts;
+            return count($timestamps) >= $maxAttempts;
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);
@@ -147,25 +148,26 @@ final readonly class FileRateLimiter
         return rtrim($this->storageDirectory, '/') . '/' . hash('sha256', $bucket . ':' . $key) . '.json';
     }
 
-    private function readTimestamps(mixed $handle, int $cutoff): array
+    private function readTimestamps(mixed $handle, int $cutoff, bool &$pruned = false): array
     {
+        $pruned = false;
         if (!is_resource($handle)) {
-            return ['timestamps' => [], 'pruned' => false];
+            return [];
         }
 
         rewind($handle);
         $raw = stream_get_contents($handle);
         if (!is_string($raw) || $raw === '') {
-            return ['timestamps' => [], 'pruned' => false];
+            return [];
         }
 
         $decoded = json_decode($raw, true);
         if (!is_array($decoded)) {
-            return ['timestamps' => [], 'pruned' => true];
+            $pruned = true;
+            return [];
         }
 
         $filtered = [];
-        $pruned = false;
         foreach ($decoded as $item) {
             if (is_int($item) && $item > $cutoff) {
                 $filtered[] = $item;
@@ -174,7 +176,7 @@ final readonly class FileRateLimiter
             }
         }
 
-        return ['timestamps' => $filtered, 'pruned' => $pruned];
+        return $filtered;
     }
 
     private function writeTimestamps(mixed $handle, array $timestamps): void

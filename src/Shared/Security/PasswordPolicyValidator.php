@@ -92,7 +92,8 @@ final readonly class PasswordPolicyValidator
         }
 
         foreach ($this->config->weakPasswords as $weak) {
-            if ($trimmed === mb_strtolower(trim($weak), 'UTF-8')) {
+            $normalizedWeak = mb_strtolower(trim(Cast::string($weak)), 'UTF-8');
+            if ($normalizedWeak !== '' && $trimmed === $normalizedWeak) {
                 return true;
             }
         }
