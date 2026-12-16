@@ -80,7 +80,6 @@
                         <li><a class="nav-link" href="<?= $e($url('/admin/ambulances')) ?>">Ambulanse</a></li>
                         <li><a class="nav-link" href="<?= $e($url('/admin/dictionaries')) ?>">Słowniki</a></li>
                     <?php endif; ?>
-                    <li><a class="nav-link" href="<?= $e($url('/account/password')) ?>">Zmiana hasła</a></li>
                 </ul>
             </nav>
         <?php endif; ?>
