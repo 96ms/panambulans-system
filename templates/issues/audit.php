@@ -2,7 +2,7 @@
     <h2>Historia zmian wydania #<?= (int) $issue['id'] ?></h2>
     <p>
         Aktualnie: <strong><?= $e((string) $issue['product_name']) ?></strong>,
-        ilosc: <?= $e(\App\Shared\Value\Quantity::fromDatabaseValue((string) $issue['quantity'])->toDisplayString()) ?> <?= $e((string) $issue['unit_symbol']) ?>,
+        ilość: <?= $e(\App\Shared\Value\Quantity::fromDatabaseValue((string) $issue['quantity'])->toDisplayString()) ?> <?= $e((string) $issue['unit_symbol']) ?>,
         ambulans: <?= $e((string) $issue['ambulance_code']) ?>,
         status: <?= ((int) $issue['is_cancelled'] === 1) ? 'Anulowane' : 'Aktywne' ?>.
     </p>
@@ -19,10 +19,11 @@
         </thead>
         <tbody>
         <?php foreach ($audits as $a): ?>
+            <?php $actionEnum = \App\Shared\Config\IssueAuditAction::tryFrom((string) $a['action']); ?>
             <tr>
                 <td><?= $e((string) $a['changed_at']) ?></td>
                 <td><?= $e((string) $a['changed_by_name']) ?></td>
-                <td><?= $e((string) $a['action']) ?></td>
+                <td><?= $e($actionEnum?->label() ?? (string) $a['action']) ?></td>
                 <td>
                     Ambulans: <?= $e((string) $a['old_ambulance_code']) ?><br>
                     Produkt: <?= $e((string) $a['old_product_name']) ?><br>
@@ -40,5 +41,5 @@
         <?php endforeach; ?>
         </tbody>
     </table>
-    <p><a href="<?= $e($url('/issues')) ?>">Powrot do wydań</a></p>
+    <p><a href="<?= $e($url('/issues')) ?>">Powrót do wydań</a></p>
 </section>

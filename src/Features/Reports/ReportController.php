@@ -180,10 +180,10 @@ final readonly class ReportController
                     'userId' => $userId,
                     'products' => $this->products->findAllForFilter(),
                     'ambulances' => $this->ambulances->findAll(),
-                    'users' => $this->users->findAll(),
+                    'users' => $this->users->findAllForFilter(),
                     'rows' => $list['items'],
-                    'page' => $page,
-                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
+                    'page' => $list['page'],
+                    'totalPages' => $list['totalPages'],
                 ],
                 currentUser: $user,
                 pageTitle: 'Szczegółowy raport wydań',
@@ -240,11 +240,11 @@ final readonly class ReportController
                     'ambulanceId' => $ambulanceId,
                     'userId' => $userId,
                     'ambulances' => $this->ambulances->findAll(),
-                    'users' => $this->users->findAll(),
+                    'users' => $this->users->findAllForFilter(),
                     'summary' => $summary,
                     'details' => $details['items'],
-                    'page' => $page,
-                    'totalPages' => max(1, (int) ceil(Cast::int($details['total']) / $perPage)),
+                    'page' => $details['page'],
+                    'totalPages' => $details['totalPages'],
                 ],
                 currentUser: $user,
                 pageTitle: 'Raport kart sprzątania',
@@ -280,7 +280,7 @@ final readonly class ReportController
         $from = $this->parseDateOrDefault($request->queryString('date_from'), $defaultFrom);
         $to = $this->parseDateOrDefault($request->queryString('date_to'), $defaultTo);
         if ($from > $to) {
-            $from = $to;
+            [$from, $to] = [$to, $from];
         }
 
         return new DateRange($from, $to);
@@ -292,7 +292,7 @@ final readonly class ReportController
             return $default;
         }
 
-        $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $raw);
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
         return ($parsed !== false && $parsed->format('Y-m-d') === $raw) ? $raw : $default;
     }
 

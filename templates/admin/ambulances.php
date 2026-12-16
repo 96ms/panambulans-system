@@ -1,5 +1,5 @@
 <section>
-    <h2>Lista pojazdow</h2>
+    <h2>Lista pojazdów</h2>
     <?php if ($errors !== []): ?>
         <ul>
             <?php foreach ($errors as $error): ?>
@@ -13,11 +13,11 @@
         <form method="post" action="<?= $e($url('/admin/ambulances/' . (int) $editAmbulance['id'] . '/update')) ?>">
             <?= $csrfField() ?>
             <p>
-                <label for="code">Nazwa (req)</label><br>
+                <label for="code">Nazwa / Kryptonim *</label><br>
                 <input id="code" name="code" type="text" value="<?= $e((string) $editAmbulance['code']) ?>" required>
             </p>
             <p>
-                <label for="registration_number">Nr rejestracyjny</label><br>
+                <label for="registration_number">Numer rejestracyjny</label><br>
                 <input id="registration_number" name="registration_number" type="text" value="<?= $e((string) ($editAmbulance['registration_number'] ?? '')) ?>">
             </p>
             <p>
@@ -36,12 +36,12 @@
         <form method="post" action="<?= $e($url('/admin/ambulances')) ?>">
             <?= $csrfField() ?>
             <p>
-                <label for="code">Nazwa (req)</label><br>
-                <input id="code" name="code" type="text" required>
+                <label for="code">Nazwa / Kryptonim *</label><br>
+                <input id="code" name="code" type="text" value="<?= $e((string) ($createInput['code'] ?? '')) ?>" required>
             </p>
             <p>
-                <label for="registration_number">Nr rejestracyjny</label><br>
-                <input id="registration_number" name="registration_number" type="text">
+                <label for="registration_number">Numer rejestracyjny</label><br>
+                <input id="registration_number" name="registration_number" type="text" value="<?= $e((string) ($createInput['registration_number'] ?? '')) ?>">
             </p>
             <p><button type="submit">Dodaj ambulans</button></p>
         </form>
@@ -51,7 +51,7 @@
         <thead>
         <tr>
             <th>Nazwa / Kryptonim</th>
-            <th>Nr rejestracyjny</th>
+            <th>Numer rejestracyjny</th>
             <th>Status</th>
             <th>Akcje</th>
         </tr>

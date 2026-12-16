@@ -1,6 +1,6 @@
 <section>
-    <h2>Wydania do ambulansow</h2>
-    <p>Wydanie oznacza ilosc przekazaną z magazynu glownego do wybranego ambulansu (nie jest rownoznaczne ze zuzyciem)</p>
+    <h2>Wydania do ambulansów</h2>
+    <p>Wydanie oznacza ilość przekazaną z magazynu głównego do wybranego ambulansu i nie jest równoznaczne z faktycznym zużyciem.</p>
     <?php if ($errors !== []): ?>
         <ul>
             <?php foreach ($errors as $error): ?>
@@ -13,18 +13,20 @@
     <form method="post" action="<?= $e($url('/issues')) ?>">
         <?= $csrfField() ?>
         <p>
-            <label for="ambulance_id">Ambulans (req)</label><br>
+            <label for="ambulance_id">Ambulans *</label><br>
             <select id="ambulance_id" name="ambulance_id" required>
                 <?php foreach ($ambulances as $a): ?>
-                    <option value="<?= (int) $a['id'] ?>"><?= $e((string) $a['code']) ?></option>
+                    <option value="<?= (int) $a['id'] ?>" <?= ((int) ($formInput['ambulance_id'] ?? 0) === (int) $a['id']) ? 'selected' : '' ?>>
+                        <?= $e((string) $a['code']) ?>
+                    </option>
                 <?php endforeach; ?>
             </select>
         </p>
         <p>
-            <label for="product_id">Produkt (req)</label><br>
+            <label for="product_id">Produkt *</label><br>
             <select id="product_id" name="product_id" required>
                 <?php foreach ($products as $p): ?>
-                    <option value="<?= (int) $p['id'] ?>">
+                    <option value="<?= (int) $p['id'] ?>" <?= ((int) ($formInput['product_id'] ?? 0) === (int) $p['id']) ? 'selected' : '' ?>>
                         <?= $e((string) $p['name']) ?> (dostępne: <?= $e(\App\Shared\Value\Quantity::fromDatabaseValue((string) $p['current_stock'])->toDisplayString()) ?> <?= $e((string) $p['unit_symbol']) ?>)
                     </option>
                 <?php endforeach; ?>
@@ -32,7 +34,7 @@
         </p>
         <p>
             <label for="quantity">Ilość *</label><br>
-            <input id="quantity" name="quantity" type="text" placeholder="np. 2 lub 0.5" required>
+            <input id="quantity" name="quantity" type="text" placeholder="np. 2 lub 0.5" value="<?= $e((string) ($formInput['quantity'] ?? '')) ?>" required>
         </p>
         <p>
             <label for="issued_at">Data i godzina wydania *</label><br>

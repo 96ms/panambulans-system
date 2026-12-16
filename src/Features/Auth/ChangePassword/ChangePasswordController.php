@@ -29,7 +29,7 @@ final readonly class ChangePasswordController
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
                 flashError: $this->session->pullFlashError(),
-                pageTitle: 'Zmiana hasla',
+                pageTitle: 'Zmiana hasła',
             )
         );
     }
@@ -49,13 +49,13 @@ final readonly class ChangePasswordController
                     'auth/password',
                     ['errors' => $errors],
                     currentUser: $user,
-                    pageTitle: 'Zmiana hasla',
+                    pageTitle: 'Zmiana hasła',
                 ),
                 422
             );
         }
 
-        $this->session->flashSuccess('haslo zmienione pomyslnie!');
+        $this->session->flashSuccess('Hasło zostało zmienione pomyślnie.');
         return Response::redirect($this->url->to('/'));
     }
 }

@@ -1,6 +1,6 @@
 <section>
-    <h2>Raport miesieczny: wydano do ambulansu</h2>
-    <p>Zestawienie pokazuje łączną ilość produktów wydanych do ambulansów (nie oznaza faktycznego zuzycia)</p>
+    <h2>Raport miesięczny: wydano do ambulansów</h2>
+    <p>Zestawienie pokazuje łączną ilość produktów wydanych do ambulansów (nie oznacza faktycznego zużycia).</p>
     <form method="get" action="<?= $e($url('/reports/monthly')) ?>">
         <label for="month">Miesiąc:</label>
         <input id="month" name="month" type="number" min="1" max="12" value="<?= $month ?>">

@@ -1,5 +1,5 @@
 <section>
-    <h2>Rejestr przyjęć magazyn</h2>
+    <h2>Rejestr przyjęć magazynowych</h2>
     <?php if ($errors !== []): ?>
         <ul>
             <?php foreach ($errors as $error): ?>
@@ -8,41 +8,41 @@
         </ul>
     <?php endif; ?>
 
-    <h3>Nowe przyjęcie (ewentualnie korekta)</h3>
+    <h3>Nowe przyjęcie lub korekta stanu</h3>
     <form method="post" action="<?= $e($url('/receipts')) ?>">
         <?= $csrfField() ?>
         <p>
             <label for="product_id">Produkt *</label><br>
             <select id="product_id" name="product_id" required>
                 <?php foreach ($products as $p): ?>
-                    <option value="<?= (int) $p['id'] ?>">
+                    <option value="<?= (int) $p['id'] ?>" <?= ((int) ($formInput['product_id'] ?? 0) === (int) $p['id']) ? 'selected' : '' ?>>
                         <?= $e((string) $p['name']) ?> (stan: <?= $e(\App\Shared\Value\Quantity::fromDatabaseValue((string) $p['current_stock'])->toDisplayString()) ?> <?= $e((string) $p['unit_symbol']) ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
         </p>
         <p>
-            <label for="quantity">Ilość (req)</label><br>
-            <input id="quantity" name="quantity" type="text" placeholder="np. 10 lub 2.5" required>
+            <label for="quantity">Ilość *</label><br>
+            <input id="quantity" name="quantity" type="text" placeholder="np. 10 lub 2.5" value="<?= $e((string) ($formInput['quantity'] ?? '')) ?>" required>
         </p>
         <p>
-            <label for="received_at">Data i godzina (req)</label><br>
+            <label for="received_at">Data i godzina *</label><br>
             <input id="received_at" name="received_at" type="datetime-local" value="<?= $e($defaultDateTime) ?>" required>
         </p>
         <p>
             <label>
-                <input type="checkbox" name="is_correction" value="1">
-                Wpis poprawiajacy (pozwala tez na korektę ujemną przy podaniu uwagi)
+                <input type="checkbox" name="is_correction" value="1" <?= (($formInput['is_correction'] ?? false) === true) ? 'checked' : '' ?>>
+                Wpis korygujący (pozwala także na korektę ujemną przy podaniu przyczyny w uwagach)
             </label>
         </p>
         <p>
             <label for="note">Uwagi / Nr dokumentu</label><br>
-            <input id="note" name="note" type="text" maxlength="500">
+            <input id="note" name="note" type="text" maxlength="500" value="<?= $e((string) ($formInput['note'] ?? '')) ?>">
         </p>
-        <p><button type="submit">Zapisz przyjecie</button></p>
+        <p><button type="submit">Zapisz przyjęcie</button></p>
     </form>
 
-    <h3>Ostatnie przyjecia</h3>
+    <h3>Ostatnie przyjęcia</h3>
     <table>
         <thead>
         <tr>
@@ -50,7 +50,7 @@
             <th>Produkt</th>
             <th>Ilość</th>
             <th>Typ</th>
-            <th>Wykonal</th>
+            <th>Wykonał</th>
             <th>Uwagi</th>
         </tr>
         </thead>

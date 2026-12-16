@@ -34,6 +34,7 @@ final readonly class AdminUserController
                 [
                     'users' => $this->repository->findAll(),
                     'editUser' => $editUser,
+                    'createInput' => $this->defaultCreateInput(),
                     'roles' => UserRole::cases(),
                     'errors' => [],
                 ],
@@ -47,13 +48,19 @@ final readonly class AdminUserController
 
     public function create(Request $request, AuthenticatedUser $user): Response
     {
+        $username = $request->bodyString('username');
+        $email = $request->bodyString('email');
+        $fullName = $request->bodyString('full_name');
+        $roleRaw = $request->bodyString('role');
+        $mustChangePassword = $request->bodyBool('must_change_password');
+
         $errors = $this->handler->createUser(
-            username: $request->bodyString('username'),
-            email: $request->bodyString('email'),
-            fullName: $request->bodyString('full_name'),
-            roleRaw: $request->bodyString('role'),
+            username: $username,
+            email: $email,
+            fullName: $fullName,
+            roleRaw: $roleRaw,
             password: $request->bodyRawString('password'),
-            mustChangePassword: $request->bodyBool('must_change_password'),
+            mustChangePassword: $mustChangePassword,
         );
 
         if ($errors !== []) {
@@ -63,6 +70,13 @@ final readonly class AdminUserController
                     [
                         'users' => $this->repository->findAll(),
                         'editUser' => null,
+                        'createInput' => [
+                            'username' => $username,
+                            'email' => $email,
+                            'full_name' => $fullName,
+                            'role' => $roleRaw,
+                            'must_change_password' => $mustChangePassword,
+                        ],
                         'roles' => UserRole::cases(),
                         'errors' => $errors,
                     ],
@@ -79,23 +93,41 @@ final readonly class AdminUserController
 
     public function update(Request $request, AuthenticatedUser $user, int $id): Response
     {
+        $username = $request->bodyString('username');
+        $email = $request->bodyString('email');
+        $fullName = $request->bodyString('full_name');
+        $roleRaw = $request->bodyString('role');
+        $isActive = $request->bodyBool('is_active');
+
         $errors = $this->handler->updateUser(
             actorUserId: $user->id,
             targetUserId: $id,
-            username: $request->bodyString('username'),
-            email: $request->bodyString('email'),
-            fullName: $request->bodyString('full_name'),
-            roleRaw: $request->bodyString('role'),
-            isActive: $request->bodyBool('is_active'),
+            username: $username,
+            email: $email,
+            fullName: $fullName,
+            roleRaw: $roleRaw,
+            isActive: $isActive,
         );
 
         if ($errors !== []) {
+            $existing = $this->repository->findById($id);
+            $editUser = $existing !== null
+                ? array_merge($existing, [
+                    'username' => $username,
+                    'email' => $email,
+                    'full_name' => $fullName,
+                    'role' => $roleRaw,
+                    'is_active' => $isActive ? 1 : 0,
+                ])
+                : null;
+
             return Response::html(
                 $this->renderer->render(
                     'admin/users',
                     [
                         'users' => $this->repository->findAll(),
-                        'editUser' => $this->repository->findById($id),
+                        'editUser' => $editUser,
+                        'createInput' => $this->defaultCreateInput(),
                         'roles' => UserRole::cases(),
                         'errors' => $errors,
                     ],
@@ -112,7 +144,7 @@ final readonly class AdminUserController
 
     public function resetPassword(Request $request, AuthenticatedUser $user, int $id): Response
     {
-        $errors = $this->handler->resetPassword($id, $request->bodyRawString('temporary_password'));
+        $errors = $this->handler->resetPassword($id, $request->bodyRawString('temporary_password'), $user->id);
         if ($errors !== []) {
             $this->session->flashError(Cast::join($errors));
             return Response::redirect($this->url->to('/admin/users?edit=' . $id));
@@ -120,5 +152,16 @@ final readonly class AdminUserController
 
         $this->session->flashSuccess('Ustawiono nowe hasło tymczasowe. Użytkownik zostanie wylogowany i poproszony o zmianę hasła.');
         return Response::redirect($this->url->to('/admin/users'));
+    }
+
+    private function defaultCreateInput(): array
+    {
+        return [
+            'username' => '',
+            'email' => '',
+            'full_name' => '',
+            'role' => '',
+            'must_change_password' => true,
+        ];
     }
 }

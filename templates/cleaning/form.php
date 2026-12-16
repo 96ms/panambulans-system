@@ -16,26 +16,26 @@
     <form method="post" action="<?= $e(isset($log['id']) ? $url('/cleaning/' . (int) $log['id'] . '/edit') : $url('/cleaning/create')) ?>">
         <?= $csrfField() ?>
         <p>
-            <label for="ambulance_id">Wybierz pojazd (wymagane)</label><br>
+            <label for="ambulance_id">Wybierz pojazd *</label><br>
             <select id="ambulance_id" name="ambulance_id" required>
                 <option value="">-- WYBIERZ POJAZD --</option>
                 <?php foreach ($ambulances as $a): ?>
                     <option value="<?= (int) $a['id'] ?>" <?= ((int) ($log['ambulance_id'] ?? 0) === (int) $a['id']) ? 'selected' : '' ?>>
-                        <?= $e((string) $a['code']) ?>
+                        <?= $e((string) $a['code']) ?><?= ((int) ($a['is_active'] ?? 1) === 0) ? ' (nieaktywny)' : '' ?>
                     </option>
                 <?php endforeach; ?>
             </select>
         </p>
         <p>
-            <label for="work_date">Data (wymagane)</label><br>
+            <label for="work_date">Data *</label><br>
             <input id="work_date" name="work_date" type="date" value="<?= $e((string) ($log['work_date'] ?? $defaultDate)) ?>" required>
         </p>
         <p>
-            <label for="started_at">Godzina rozpoczęcia (wymagane)</label><br>
+            <label for="started_at">Godzina rozpoczęcia *</label><br>
             <input id="started_at" name="started_at" type="time" value="<?= $e(substr((string) ($log['started_at'] ?? ''), 0, 5)) ?>" required>
         </p>
         <p>
-            <label for="ended_at">Godzina zakończenia (wymagane)</label><br>
+            <label for="ended_at">Godzina zakończenia *</label><br>
             <input id="ended_at" name="ended_at" type="time" value="<?= $e(substr((string) ($log['ended_at'] ?? ''), 0, 5)) ?>" required>
         </p>
         <p>
@@ -49,7 +49,7 @@
             <?php $section = $group['section']; ?>
             <fieldset>
                 <legend><?= $e((string) $section['name']) ?></legend>
-                <?php if (!empty($section['description'])): ?>
+                <?php if (($section['description'] ?? '') !== ''): ?>
                     <p><?= $e((string) $section['description']) ?></p>
                 <?php endif; ?>
                 <?php foreach ($group['tasks'] as $task): ?>

@@ -41,8 +41,8 @@ final readonly class CleaningLogController
                 'cleaning/index',
                 [
                     'logs' => $list['items'],
-                    'page' => $page,
-                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
+                    'page' => $list['page'],
+                    'totalPages' => $list['totalPages'],
                 ],
                 currentUser: $user,
                 flashSuccess: $this->session->pullFlashSuccess(),
@@ -117,7 +117,7 @@ final readonly class CleaningLogController
                 [
                     'log' => $log,
                     'selectedTaskIds' => $selectedTaskIds,
-                    'ambulances' => $this->ambulances->findAll(),
+                    'ambulances' => $this->ambulances->findActiveOrId(Cast::int($log['ambulance_id'] ?? 0)),
                     'checklist' => $this->logs->getChecklistIncludingTaskIds($selectedTaskIds),
                     'defaultDate' => Cast::string($log['work_date'] ?? ''),
                     'errors' => [],
@@ -156,7 +156,7 @@ final readonly class CleaningLogController
                     [
                         'log' => array_merge($log, $this->inputToView($input)),
                         'selectedTaskIds' => $input->selectedTaskIds,
-                        'ambulances' => $this->ambulances->findAll(),
+                        'ambulances' => $this->ambulances->findActiveOrId(Cast::int($log['ambulance_id'] ?? 0)),
                         'checklist' => $this->logs->getChecklistIncludingTaskIds(array_values($mergedIds)),
                         'defaultDate' => $input->workDate,
                         'errors' => $errors,

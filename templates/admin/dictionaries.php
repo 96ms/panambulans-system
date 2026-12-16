@@ -64,7 +64,7 @@
         <label for="sec_desc">Opis</label>
         <input id="sec_desc" name="description" type="text">
         <label for="sec_sort">Kolejność</label>
-        <input id="sec_sort" name="sort_order" type="number" value="100" min="1">
+        <input id="sec_sort" name="sort_order" type="number" value="100" min="1" max="999999">
         <label><input type="checkbox" name="is_required" value="1" checked> Sekcja wymagana</label>
         <button type="submit">Dodaj</button>
     </form>
@@ -81,7 +81,7 @@
             <tr>
                 <td><input form="<?= $formId ?>" name="name" type="text" value="<?= $e((string) $sec['name']) ?>" required></td>
                 <td><input form="<?= $formId ?>" name="description" type="text" value="<?= $e((string) ($sec['description'] ?? '')) ?>"></td>
-                <td><input form="<?= $formId ?>" name="sort_order" type="number" value="<?= (int) $sec['sort_order'] ?>" min="1"></td>
+                <td><input form="<?= $formId ?>" name="sort_order" type="number" value="<?= (int) $sec['sort_order'] ?>" min="1" max="999999"></td>
                 <td><input form="<?= $formId ?>" name="is_required" type="checkbox" value="1" <?= ((int) $sec['is_required'] === 1) ? 'checked' : '' ?>></td>
                 <td><input form="<?= $formId ?>" name="is_active" type="checkbox" value="1" <?= ((int) $sec['is_active'] === 1) ? 'checked' : '' ?>></td>
                 <td><button form="<?= $formId ?>" type="submit">Zapisz</button></td>
@@ -96,13 +96,15 @@
         <label for="task_sec">Sekcja *</label>
         <select id="task_sec" name="section_id" required>
             <?php foreach ($sections as $sec): ?>
-                <option value="<?= (int) $sec['id'] ?>"><?= $e((string) $sec['name']) ?></option>
+                <option value="<?= (int) $sec['id'] ?>">
+                    <?= $e((string) $sec['name']) ?><?= ((int) ($sec['is_active'] ?? 1) === 0) ? ' (nieaktywna)' : '' ?>
+                </option>
             <?php endforeach; ?>
         </select>
         <label for="task_name">Nazwa czynności *</label>
         <input id="task_name" name="name" type="text" required>
         <label for="task_sort">Kolejność</label>
-        <input id="task_sort" name="sort_order" type="number" value="100" min="1">
+        <input id="task_sort" name="sort_order" type="number" value="100" min="1" max="999999">
         <label><input type="checkbox" name="is_periodic" value="1"> &lt;&lt; Okresowa (raz w mies. / w razie konieczności)</label>
         <button type="submit">Dodaj</button>
     </form>
@@ -121,13 +123,13 @@
                     <select form="<?= $formId ?>" name="section_id" required>
                         <?php foreach ($sections as $sec): ?>
                             <option value="<?= (int) $sec['id'] ?>" <?= ((int) $t['section_id'] === (int) $sec['id']) ? 'selected' : '' ?>>
-                                <?= $e((string) $sec['name']) ?>
+                                <?= $e((string) $sec['name']) ?><?= ((int) ($sec['is_active'] ?? 1) === 0) ? ' (nieaktywna)' : '' ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </td>
                 <td><input form="<?= $formId ?>" name="name" type="text" value="<?= $e((string) $t['name']) ?>" required></td>
-                <td><input form="<?= $formId ?>" name="sort_order" type="number" value="<?= (int) $t['sort_order'] ?>" min="1"></td>
+                <td><input form="<?= $formId ?>" name="sort_order" type="number" value="<?= (int) $t['sort_order'] ?>" min="1" max="999999"></td>
                 <td><input form="<?= $formId ?>" name="is_periodic" type="checkbox" value="1" <?= ((int) $t['is_periodic'] === 1) ? 'checked' : '' ?>></td>
                 <td><input form="<?= $formId ?>" name="is_active" type="checkbox" value="1" <?= ((int) $t['is_active'] === 1) ? 'checked' : '' ?>></td>
                 <td><button form="<?= $formId ?>" type="submit">Zapisz</button></td>

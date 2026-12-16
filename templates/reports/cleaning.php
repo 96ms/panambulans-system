@@ -69,7 +69,10 @@
                 <td><?= $e((string) $d['work_date']) ?></td>
                 <td><?= $e((string) $d['ambulance_code']) ?></td>
                 <td><?= $e((string) $d['user_name']) ?></td>
-                <td><?= $e(substr((string) $d['started_at'], 0, 5)) ?> - <?= $e(substr((string) $d['ended_at'], 0, 5)) ?></td>
+                <td>
+                    <?= $e(substr((string) $d['started_at'], 0, 5)) ?> - <?= $e(substr((string) $d['ended_at'], 0, 5)) ?>
+                    <?= ((int) ($d['ends_next_day'] ?? 0) === 1) ? '(+1 dzień)' : '' ?>
+                </td>
                 <td><?= $e(\App\Features\CleaningLogs\DurationCalculator::formatMinutes((int) $d['duration_minutes'])) ?></td>
             </tr>
         <?php endforeach; ?>

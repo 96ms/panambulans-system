@@ -12,7 +12,6 @@ use App\Shared\Http\Request;
 use App\Shared\Http\Response;
 use App\Shared\Http\TemplateRenderer;
 use App\Shared\Http\UrlGenerator;
-use App\Shared\Value\Cast;
 use DateTimeImmutable;
 
 final readonly class ReceiptController
@@ -40,8 +39,14 @@ final readonly class ReceiptController
                     'receipts' => $list['items'],
                     'products' => $this->products->findActiveProducts(),
                     'defaultDateTime' => (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
-                    'page' => $page,
-                    'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
+                    'formInput' => [
+                        'product_id' => 0,
+                        'quantity' => '',
+                        'is_correction' => false,
+                        'note' => '',
+                    ],
+                    'page' => $list['page'],
+                    'totalPages' => $list['totalPages'],
                     'errors' => [],
                 ],
                 currentUser: $user,
@@ -73,8 +78,14 @@ final readonly class ReceiptController
                         'receipts' => $list['items'],
                         'products' => $this->products->findActiveProducts(),
                         'defaultDateTime' => $input->receivedAtRaw !== '' ? $input->receivedAtRaw : (new DateTimeImmutable('now'))->format('Y-m-d\TH:i'),
-                        'page' => 1,
-                        'totalPages' => max(1, (int) ceil(Cast::int($list['total']) / $perPage)),
+                        'formInput' => [
+                            'product_id' => $input->productId,
+                            'quantity' => $input->quantityRaw,
+                            'is_correction' => $input->isCorrection,
+                            'note' => $input->note,
+                        ],
+                        'page' => $list['page'],
+                        'totalPages' => $list['totalPages'],
                         'errors' => $errors,
                     ],
                     currentUser: $user,

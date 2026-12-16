@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Auth\Login;
 
+use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Auth\AuthGuard;
 use App\Shared\Auth\SessionManager;
 use App\Shared\Http\ClientIpResolver;
@@ -27,7 +28,7 @@ final readonly class LoginController
 
     public function showForm(): Response
     {
-        if ($this->authGuard->resolveCurrentUser() instanceof \App\Shared\Auth\AuthenticatedUser) {
+        if ($this->authGuard->resolveCurrentUser() instanceof AuthenticatedUser) {
             return Response::redirect($this->url->to('/'));
         }
         return Response::html(
@@ -43,7 +44,7 @@ final readonly class LoginController
 
     public function submit(Request $request): Response
     {
-        if ($this->authGuard->resolveCurrentUser() instanceof \App\Shared\Auth\AuthenticatedUser) {
+        if ($this->authGuard->resolveCurrentUser() instanceof AuthenticatedUser) {
             return Response::redirect($this->url->to('/'));
         }
 
@@ -54,7 +55,7 @@ final readonly class LoginController
 
         $result = $this->handler->handle($input, $this->ipResolver->resolve($request));
         if ($result->rateLimited) {
-            return $this->errorRenderer->render(429, $result->errorMessage ?? 'zbyt wiele prób logowania');
+            return $this->errorRenderer->render(429, $result->errorMessage ?? 'Zbyt wiele prób logowania. Odczekaj chwilę przed kolejną próbą.');
         }
 
         if (!$result->success) {
@@ -69,7 +70,7 @@ final readonly class LoginController
         }
 
         if ($result->mustChangePassword) {
-            $this->session->flashError('wymagana zmiana hasla!');
+            $this->session->flashError('Wymagana jest zmiana hasła tymczasowego.');
             return Response::redirect($this->url->to('/account/password'));
         }
 

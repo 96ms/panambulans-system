@@ -26,8 +26,12 @@
                 <td><?= $e((string) $a['changed_by_name']) ?></td>
                 <td>
                     <?php if (is_array($prev)): ?>
+                        <?php if (isset($prev['ambulance_code']) && $prev['ambulance_code'] !== ''): ?>
+                            Pojazd: <?= $e((string) $prev['ambulance_code']) ?><br>
+                        <?php endif; ?>
                         Data: <?= $e((string) ($prev['work_date'] ?? '')) ?>,
                         <?= $e((string) ($prev['started_at'] ?? '')) ?> - <?= $e((string) ($prev['ended_at'] ?? '')) ?>
+                        <?= !empty($prev['ends_next_day']) ? '(+1 dzień)' : '' ?>
                         (<?= (int) ($prev['duration_minutes'] ?? 0) ?> min)<br>
                         Uwagi: <?= $e((string) ($prev['notes'] ?? '')) ?><br>
                         Czynności: <?= $e(implode('; ', is_array($prev['tasks'] ?? null) ? $prev['tasks'] : [])) ?>
@@ -35,8 +39,12 @@
                 </td>
                 <td>
                     <?php if (is_array($next)): ?>
+                        <?php if (isset($next['ambulance_code']) && $next['ambulance_code'] !== ''): ?>
+                            Pojazd: <?= $e((string) $next['ambulance_code']) ?><br>
+                        <?php endif; ?>
                         Data: <?= $e((string) ($next['work_date'] ?? '')) ?>,
                         <?= $e((string) ($next['started_at'] ?? '')) ?> - <?= $e((string) ($next['ended_at'] ?? '')) ?>
+                        <?= !empty($next['ends_next_day']) ? '(+1 dzień)' : '' ?>
                         (<?= (int) ($next['duration_minutes'] ?? 0) ?> min)<br>
                         Uwagi: <?= $e((string) ($next['notes'] ?? '')) ?><br>
                         Czynności: <?= $e(implode('; ', is_array($next['tasks'] ?? null) ? $next['tasks'] : [])) ?>
@@ -46,5 +54,5 @@
         <?php endforeach; ?>
         </tbody>
     </table>
-    <p><a href="<?= $e($url('/cleaning')) ?>">Powrót do kart sprzatania</a></p>
+    <p><a href="<?= $e($url('/cleaning')) ?>">Powrót do kart sprzątania</a></p>
 </section>

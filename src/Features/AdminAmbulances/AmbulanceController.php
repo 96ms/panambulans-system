@@ -30,6 +30,7 @@ final readonly class AmbulanceController
                 [
                     'ambulances' => $this->repository->findAll(),
                     'editAmbulance' => $editId > 0 ? $this->repository->findById($editId) : null,
+                    'createInput' => ['code' => '', 'registration_number' => ''],
                     'errors' => [],
                 ],
                 currentUser: $user,
@@ -52,7 +53,15 @@ final readonly class AmbulanceController
             return Response::html(
                 $this->renderer->render(
                     'admin/ambulances',
-                    ['ambulances' => $this->repository->findAll(), 'editAmbulance' => null, 'errors' => $errors],
+                    [
+                        'ambulances' => $this->repository->findAll(),
+                        'editAmbulance' => null,
+                        'createInput' => [
+                            'code' => $input->code,
+                            'registration_number' => $input->registrationNumber,
+                        ],
+                        'errors' => $errors,
+                    ],
                     currentUser: $user,
                     pageTitle: 'Lista ambulansów',
                 ),
@@ -83,7 +92,16 @@ final readonly class AmbulanceController
             return Response::html(
                 $this->renderer->render(
                     'admin/ambulances',
-                    ['ambulances' => $this->repository->findAll(), 'editAmbulance' => $existing, 'errors' => $errors],
+                    [
+                        'ambulances' => $this->repository->findAll(),
+                        'editAmbulance' => array_merge($existing, [
+                            'code' => $input->code,
+                            'registration_number' => $input->registrationNumber,
+                            'is_active' => $input->isActive ? 1 : 0,
+                        ]),
+                        'createInput' => ['code' => '', 'registration_number' => ''],
+                        'errors' => $errors,
+                    ],
                     currentUser: $user,
                     pageTitle: 'Lista ambulansów',
                 ),
@@ -91,7 +109,7 @@ final readonly class AmbulanceController
             );
         }
 
-        $this->session->flashSuccess('Zaktualizowano ambulans.');
+        $this->session->flashSuccess('Zaktualizowano dane ambulansu.');
         return Response::redirect($this->url->to('/admin/ambulances'));
     }
 }
