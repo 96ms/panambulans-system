@@ -113,12 +113,20 @@ final readonly class FileRateLimiter
             if ($inspected >= self::MAX_GC_FILES_PER_RUN) {
                 break;
             }
-            if (!$fileInfo instanceof SplFileInfo || !$fileInfo->isFile() || $fileInfo->getExtension() !== 'json') {
+            if (!$fileInfo instanceof SplFileInfo || $fileInfo->getExtension() !== 'json') {
                 continue;
             }
-            $inspected++;
 
-            $mtime = @$fileInfo->getMTime();
+            try {
+                if (!$fileInfo->isFile()) {
+                    continue;
+                }
+                $inspected++;
+                $mtime = $fileInfo->getMTime();
+            } catch (Throwable) {
+                continue;
+            }
+
             if ($mtime !== false && ($currentTime - $mtime) > $this->fileTtlSeconds && @unlink($fileInfo->getPathname())) {
                 $deleted++;
             }

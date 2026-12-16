@@ -10,9 +10,12 @@
 
     <?php
         $dtValue = str_replace(' ', 'T', substr((string) $issue['issued_at'], 0, 16));
-        $qtyDisplay = is_numeric((string) $issue['quantity'])
-            ? \App\Shared\Value\Quantity::fromDatabaseValue((string) $issue['quantity'])->toDisplayString()
-            : (string) $issue['quantity'];
+        $rawQty = (string) $issue['quantity'];
+        try {
+            $qtyDisplay = \App\Shared\Value\Quantity::fromDatabaseValue($rawQty)->toDisplayString();
+        } catch (\InvalidArgumentException) {
+            $qtyDisplay = $rawQty;
+        }
     ?>
     <form method="post" action="<?= $e($url('/issues/' . (int) $issue['id'] . '/edit')) ?>">
         <?= $csrfField() ?>

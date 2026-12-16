@@ -97,7 +97,8 @@ final readonly class CleaningLogHandler
             $oldAmbulanceId = Cast::int($existing['ambulance_id'] ?? 0);
             $oldAmbStmt = $this->pdo->prepare('SELECT code FROM ambulances WHERE id = :id LIMIT 1');
             $oldAmbStmt->execute(['id' => $oldAmbulanceId]);
-            $oldAmbulanceCode = Cast::string($oldAmbStmt->fetchColumn());
+            $fetchedCode = $oldAmbStmt->fetchColumn();
+            $oldAmbulanceCode = is_string($fetchedCode) ? $fetchedCode : '';
 
             $validated = $this->validateAndResolve($input, $oldAmbulanceId, $existingTaskIds);
             if ($validated->errors !== []) {

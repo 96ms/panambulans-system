@@ -31,7 +31,7 @@
                         <?php endif; ?>
                         Data: <?= $e((string) ($prev['work_date'] ?? '')) ?>,
                         <?= $e((string) ($prev['started_at'] ?? '')) ?> - <?= $e((string) ($prev['ended_at'] ?? '')) ?>
-                        <?= !empty($prev['ends_next_day']) ? '(+1 dzień)' : '' ?>
+                        <?= ((bool) ($prev['ends_next_day'] ?? false)) ? '(+1 dzień)' : '' ?>
                         (<?= (int) ($prev['duration_minutes'] ?? 0) ?> min)<br>
                         Uwagi: <?= $e((string) ($prev['notes'] ?? '')) ?><br>
                         Czynności: <?= $e(implode('; ', is_array($prev['tasks'] ?? null) ? $prev['tasks'] : [])) ?>
@@ -44,7 +44,7 @@
                         <?php endif; ?>
                         Data: <?= $e((string) ($next['work_date'] ?? '')) ?>,
                         <?= $e((string) ($next['started_at'] ?? '')) ?> - <?= $e((string) ($next['ended_at'] ?? '')) ?>
-                        <?= !empty($next['ends_next_day']) ? '(+1 dzień)' : '' ?>
+                        <?= ((bool) ($next['ends_next_day'] ?? false)) ? '(+1 dzień)' : '' ?>
                         (<?= (int) ($next['duration_minutes'] ?? 0) ?> min)<br>
                         Uwagi: <?= $e((string) ($next['notes'] ?? '')) ?><br>
                         Czynności: <?= $e(implode('; ', is_array($next['tasks'] ?? null) ? $next['tasks'] : [])) ?>
