@@ -9,14 +9,60 @@ use App\App\Application;
 use App\Features\Auth\Login\LoginHandler;
 use App\Features\Auth\Login\LoginInput;
 use App\Features\Auth\Login\LoginUserRepositoryInterface;
+use App\Shared\Auth\AuthenticatedUser;
 use App\Shared\Config\AppConfig;
+use App\Shared\Config\UserRole;
 use App\Shared\Http\Request;
+use App\Shared\Http\TemplateRenderer;
+use App\Shared\Http\UrlGenerator;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tests\TestConfigFactory;
 
 final class LoginAndSessionLifecycleTest extends TestCase
 {
+    public function testRequestBasePathRespectsSegmentBoundary(): void
+    {
+        $origMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $origUri = $_SERVER['REQUEST_URI'] ?? null;
+
+        try {
+            $_SERVER['REQUEST_METHOD'] = 'GET';
+            $_SERVER['REQUEST_URI'] = '/apple';
+            $otherPath = Request::fromGlobals('/app');
+            self::assertSame('/apple', $otherPath->path);
+
+            $_SERVER['REQUEST_URI'] = '/app/issues';
+            $nestedPath = Request::fromGlobals('/app');
+            self::assertSame('/issues', $nestedPath->path);
+        } finally {
+            if ($origMethod === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $origMethod;
+            }
+            if ($origUri === null) {
+                unset($_SERVER['REQUEST_URI']);
+            } else {
+                $_SERVER['REQUEST_URI'] = $origUri;
+            }
+        }
+    }
+
+    public function testTemplateRendererPropagatesCurrentUserToChildTemplates(): void
+    {
+        $_SESSION = [];
+        $config = TestConfigFactory::create(['app' => ['require_https' => false]]);
+        $ctx = new AppContext($config);
+        $renderer = new TemplateRenderer($config, new UrlGenerator(''), $ctx->csrf);
+        $admin = new AuthenticatedUser(1, 'adm', 'adm@local.test', 'Admin Testowy', UserRole::Admin, false, 1);
+
+        $html = $renderer->render('reports/index', [], currentUser: $admin, pageTitle: 'Raporty');
+
+        self::assertStringContainsString('/reports/cleaning', $html);
+        self::assertStringContainsString('Zalogowano jako:', $html);
+    }
+
     public function testGlobalRateLimitReturns429WithoutOpeningDatabase(): void
     {
         $rlDir = sys_get_temp_dir() . '/app_rl_' . bin2hex(random_bytes(4));

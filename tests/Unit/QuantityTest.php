@@ -26,4 +26,13 @@ final class QuantityTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         Quantity::fromString('1.2345');
     }
+
+    public function testRejectsArithmeticOverflowBeyondSqlDecimalRange(): void
+    {
+        $max = Quantity::fromString('999999999.999');
+        $one = Quantity::fromString('0.001');
+
+        $this->expectException(InvalidArgumentException::class);
+        $max->add($one);
+    }
 }
