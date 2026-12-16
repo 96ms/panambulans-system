@@ -47,21 +47,21 @@
     --font-sans: 'Figtree', 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-    --color-navy-950: #00021c;
-    --color-navy-900: #061038;
-    --color-navy-800: #0e2560;
-    --color-navy-700: #163887;
-    --gradient-navy-hero: radial-gradient(circle at 0% 0%, #163887 0%, #071442 42%, #00021c 84%);
-    --gradient-navy-bar: linear-gradient(125deg, #0c1f57 0%, #00021c 58%);
+    --color-navy-950: #061420;
+    --color-navy-900: #062336;
+    --color-navy-800: #074868;
+    --color-navy-700: #08668e;
+    --gradient-navy-hero: radial-gradient(155% 135% at 0% 0%, #08668e 0%, #074c6b 34%, #062b40 66%, #061420 98%);
+    --gradient-navy-bar: linear-gradient(115deg, #08668e 0%, #062b40 46%, #061420 100%);
 
     --color-bg-canvas: #f6f7f9;
     --color-surface: #ffffff;
     --color-surface-muted: #f0f2f6;
     --color-surface-hover: #eaeef5;
 
-    --color-border: #d5dbe4;
+    --color-border: #ccd3de;
     --color-border-strong: #9ca7b8;
-    --color-border-subtle: #e5e9f0;
+    --color-border-subtle: #dde2eb;
 
     --color-ink-900: #0d1326;
     --color-ink-700: #2e384d;
@@ -70,33 +70,33 @@
     --color-ink-inverse: #ffffff;
     --color-ink-inverse-muted: #c2cbe0;
 
-    --color-blue-600: #0052cc;
-    --color-blue-700: #0041a3;
-    --color-blue-800: #00317d;
-    --color-blue-50: #edf3ff;
+    --color-blue-600: #08668e;
+    --color-blue-700: #065273;
+    --color-blue-800: #053f59;
+    --color-blue-50: #ecf5f9;
 
-    --color-success-ink: #0f5132;
-    --color-success-bg: #eaf7f0;
-    --color-success-border: #b7dfc8;
+    --color-success-ink: #166534;
+    --color-success-bg: #ffffff;
+    --color-success-border: #1e7e45;
 
     --color-danger-ink: #991b1b;
-    --color-danger-bg: #fef2f2;
-    --color-danger-border: #f3c2c2;
+    --color-danger-bg: #ffffff;
+    --color-danger-border: #b91c1c;
 
-    --color-warning-ink: #7a4f01;
-    --color-warning-bg: #fef7e6;
-    --color-warning-border: #f2d9a2;
+    --color-warning-ink: #854d0e;
+    --color-warning-bg: #ffffff;
+    --color-warning-border: #b45309;
 
     --color-plate-blue: #003399;
     --color-plate-stars: #ffcc00;
     --color-plate-border: #1a2133;
 
-    --radius-xs: 3px;
+    --radius-xs: 2px;
     --radius-sm: 4px;
     --radius-md: 6px;
 
-    --shadow-popover: 0 10px 26px rgba(0, 2, 28, 0.16);
-    --shadow-drawer: 4px 0 24px rgba(0, 2, 28, 0.22);
+    --shadow-popover: 0 10px 26px rgba(6, 20, 32, 0.16);
+    --shadow-drawer: 4px 0 24px rgba(6, 20, 32, 0.22);
 
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
