@@ -1,39 +1,50 @@
 @font-face {
-    font-family: 'Frutiger';
-    src: local('Frutiger Light'),
-         url('./fonts/Frutiger-Light.woff2') format('woff2'),
-         url('./fonts/Frutiger-Light.woff') format('woff'),
-         url('./fonts/Frutiger-Light.ttf') format('truetype');
+    font-family: 'Figtree';
+    src: local('Figtree Light'),
+         url('./fonts/Figtree-Light.woff2') format('woff2'),
+         url('./fonts/Figtree-Light.woff') format('woff'),
+         url('./fonts/Figtree-Light.ttf') format('truetype');
     font-weight: 300;
     font-style: normal;
     font-display: swap;
 }
 
 @font-face {
-    font-family: 'Frutiger';
-    src: local('Frutiger'),
-         local('Frutiger Regular'),
-         url('./fonts/Frutiger-Regular.woff2') format('woff2'),
-         url('./fonts/Frutiger-Regular.woff') format('woff'),
-         url('./fonts/Frutiger-Regular.ttf') format('truetype');
+    font-family: 'Figtree';
+    src: local('Figtree'),
+         local('Figtree Regular'),
+         url('./fonts/Figtree-Regular.woff2') format('woff2'),
+         url('./fonts/Figtree-Regular.woff') format('woff'),
+         url('./fonts/Figtree-Regular.ttf') format('truetype');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
 
 @font-face {
-    font-family: 'Frutiger';
-    src: local('Frutiger Bold'),
-         url('./fonts/Frutiger-Bold.woff2') format('woff2'),
-         url('./fonts/Frutiger-Bold.woff') format('woff'),
-         url('./fonts/Frutiger-Bold.ttf') format('truetype');
-    font-weight: 600 700;
+    font-family: 'Figtree';
+    src: local('Figtree SemiBold'),
+         url('./fonts/Figtree-SemiBold.woff2') format('woff2'),
+         url('./fonts/Figtree-SemiBold.woff') format('woff'),
+         url('./fonts/Figtree-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    src: local('Figtree Bold'),
+         url('./fonts/Figtree-Bold.woff2') format('woff2'),
+         url('./fonts/Figtree-Bold.woff') format('woff'),
+         url('./fonts/Figtree-Bold.ttf') format('truetype');
+    font-weight: 700;
     font-style: normal;
     font-display: swap;
 }
 
 :root {
-    --font-sans: 'Frutiger', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Figtree', 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --color-navy-950: #00021c;
