@@ -1,0 +1,26 @@
+#import "theme.typ": colors, fonts, sizes
+#import "components.typ": (
+  api-doc,
+  arg,
+  chapter-for,
+  cmd,
+  code-block,
+  command-block,
+  config-block,
+  data-table,
+  definition,
+  dtype,
+  filepath,
+  figure-box,
+  figure-placeholder,
+  for-admin,
+  for-cleaner,
+  for-storekeeper,
+  key,
+  mark,
+  note,
+  only-for,
+  param,
+  warning,
+)
+#import "layout.typ": chapter, manual
