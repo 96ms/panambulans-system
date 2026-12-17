@@ -18,6 +18,18 @@
   }
 }
 
+#let only-exact(allowed, body) = context {
+  let current = profile-state.get()
+  let ok = if type(allowed) == array {
+    current in allowed
+  } else {
+    current == allowed
+  }
+  if ok {
+    body
+  }
+}
+
 #let for-storekeeper(body) = only-for("storekeeper", body)
 #let for-admin(body) = only-for("admin", body)
 #let for-cleaner(body) = only-for("cleaner", body)
@@ -400,10 +412,15 @@
   } else if type(src) == content {
     src
   } else {
-    if width == auto {
-      image(src)
+    let path = if type(src) == str and src.starts-with("assets/") {
+      "../" + src
     } else {
-      image(src, width: 100%)
+      src
+    }
+    if width == auto {
+      image(path)
+    } else {
+      image(path, width: 100%)
     }
   }
 

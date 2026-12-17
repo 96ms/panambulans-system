@@ -19,6 +19,7 @@
   key,
   mark,
   note,
+  only-exact,
   only-for,
   param,
   warning,

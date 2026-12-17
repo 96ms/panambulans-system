@@ -56,14 +56,19 @@
   } else if type(item) == content {
     item
   } else {
-    if width != auto and height != auto {
-      image(item, width: width, height: height, fit: "contain")
-    } else if width != auto {
-      image(item, width: width)
-    } else if height != auto {
-      image(item, height: height)
+    let path = if type(item) == str and item.starts-with("assets/") {
+      "../" + item
     } else {
-      image(item)
+      item
+    }
+    if width != auto and height != auto {
+      image(path, width: width, height: height, fit: "contain")
+    } else if width != auto {
+      image(path, width: width)
+    } else if height != auto {
+      image(path, height: height)
+    } else {
+      image(path)
     }
   }
 }
@@ -237,6 +242,8 @@
     }
   }
 
+  profile-state.update(active-profile)
+
   let resolved-project-logo = resolve-logo(
     project-logo,
     [docs/typst/assets/logo-projektu.svg],
@@ -245,13 +252,13 @@
   )
   let resolved-pub-left = resolve-logo(
     publisher-left,
-    [docs/typst/assets/wydawca-1.svg],
+    [docs/typst/assets/panambulans.svg],
     width: 4.2cm,
     height: 1.3cm,
   )
   let resolved-pub-right = resolve-logo(
     publisher-right,
-    [docs/typst/assets/wydawca-2.svg],
+    [docs/typst/assets/mncpoland.svg],
     width: 4.2cm,
     height: 1.3cm,
   )
@@ -381,8 +388,6 @@
   if reset-page-counter {
     counter(page).update(1)
   }
-
-  profile-state.update(active-profile)
 
   set heading(numbering: "1.1.1")
 
